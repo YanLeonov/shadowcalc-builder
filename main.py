@@ -1,4 +1,7 @@
+import os
+import json
 import math
+import threading
 from datetime import datetime
 from kivy.app import App
 from kivy.uix.boxlayout import BoxLayout
@@ -14,6 +17,10 @@ from kivy.clock import Clock
 if platform == 'android':
     from jnius import autoclass, cast, PythonJavaClass, java_method
     from android.permissions import request_permissions, Permission
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CITIES_PATH = os.path.join(BASE_DIR, 'cities.json')
+COUNTRIES_PATH = os.path.join(BASE_DIR, 'countries.json')
 
 class _GPSListener(PythonJavaClass):
     __javainterfaces__ = ['android/location/LocationListener']
@@ -146,6 +153,10 @@ class ShadowCalcApp(App):
         self.title = 'ShadowCalc'
         self.my_lat, self.my_lon = 60.92, 76.60
         self.gps_fixed = False
+        self.manual_override = False
+        self.cities = []
+        self.city_keys = []
+        self.countries = {}
         if platform == 'android':
             try: request_permissions([Permission.ACCESS_FINE_LOCATION, Permission.ACCESS_COARSE_LOCATION])
             except: pass
@@ -164,8 +175,15 @@ class ShadowCalcApp(App):
         self.txt_result = Label(text='Расстояние (D): Вычисление...\nВысота (H): Ожидание тени', font_size=36, bold=True, halign='center', size_hint_y=None, height=110)
         main_layout.add_widget(self.txt_result)
         main_layout.add_widget(Label(text='== ДАННЫЕ ИЗМЕРЯЛЬЩИКА ==', font_size=36, bold=True, color=(0.2,0.6,1,1), size_hint_y=None, height=45))
-        self.lbl_loc = Label(text='GPS: Поиск...', font_size=32, bold=True, color=(0.2,1,0.2,1), halign='center', size_hint_y=None, height=85)
+        self.lbl_loc = Label(text='GPS: Поиск...', font_size=32, bold=True, color=(0.2,1,0.2,1), halign='center', size_hint_y=None, height=100)
         main_layout.add_widget(self.lbl_loc)
+        self.city_input = TextInput(hint_text='Город (начните вводить название)', multiline=False, font_size=28, size_hint_y=None, height=70)
+        self.city_input.bind(text=self.on_city_input)
+        main_layout.add_widget(self.city_input)
+        self.sugg_box = BoxLayout(orientation='vertical', spacing=4, size_hint_y=None, height=0)
+        main_layout.add_widget(self.sugg_box)
+        self.lbl_city_hint = Label(text='Загрузка базы городов...', font_size=24, color=(0.8,0.8,0.8,1), size_hint_y=None, height=32)
+        main_layout.add_widget(self.lbl_city_hint)
         self.btn_manual = Button(text='Ввести координаты вручную', font_size=28, bold=True, background_color=(0.3,0.3,0.3,1), color=(1,1,1,1), size_hint_y=None, height=60)
         self.btn_manual.bind(on_press=self.toggle_manual)
         main_layout.add_widget(self.btn_manual)
@@ -198,7 +216,96 @@ class ShadowCalcApp(App):
         main_layout.add_widget(self.l_input)
         root.add_widget(main_layout)
         Clock.schedule_once(lambda dt: self.start_gps(), 0.5)
+        Clock.schedule_once(lambda dt: self.load_cities(), 0.2)
         return root
+
+    def load_cities(self):
+        def worker():
+            cities, keys, countries = [], [], {}
+            try:
+                with open(CITIES_PATH, 'r', encoding='utf-8') as f:
+                    cities = json.load(f)
+                for c in cities:
+                    keys.append((str(c[0]).lower(), str(c[1]).lower(), str(c[6]).lower()))
+            except Exception:
+                cities, keys = [], []
+            try:
+                with open(COUNTRIES_PATH, 'r', encoding='utf-8') as f:
+                    countries = json.load(f)
+            except Exception:
+                countries = {}
+            def apply(dt):
+                self.cities = cities
+                self.city_keys = keys
+                self.countries = countries
+                if cities:
+                    self.lbl_city_hint.text = 'Городов в базе: %d' % len(cities)
+                    if self.gps_fixed and not self.manual_override:
+                        c = self.nearest_city(self.my_lat, self.my_lon)
+                        if c:
+                            self.lbl_loc.text = 'GPS: %s, %s\n(%.4f°, %.4f°)' % (
+                                c[0], self.country_name(c[2]), self.my_lat, self.my_lon)
+                else:
+                    self.lbl_city_hint.text = 'База городов не найдена'
+            Clock.schedule_once(apply, 0)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def country_name(self, code):
+        return self.countries.get(code, code)
+
+    def clear_suggestions(self):
+        self.sugg_box.clear_widgets()
+        self.sugg_box.height = 0
+
+    def on_city_input(self, inst, text):
+        q = (text or '').strip().lower()
+        self.clear_suggestions()
+        if len(q) < 2 or not self.cities:
+            return
+        starts, contains = [], []
+        keys = self.city_keys
+        for i in range(len(keys)):
+            k = keys[i]
+            if k[0].startswith(q) or k[1].startswith(q) or k[2].startswith(q):
+                starts.append(i)
+                if len(starts) >= 8:
+                    break
+            elif len(contains) < 8 and (q in k[0] or q in k[1] or q in k[2]):
+                contains.append(i)
+        self.show_suggestions(starts if starts else contains)
+
+    def show_suggestions(self, indexes):
+        self.sugg_box.clear_widgets()
+        for i in indexes:
+            c = self.cities[i]
+            btn = Button(text='%s — %s' % (c[0], self.country_name(c[2])), font_size=26, bold=True,
+                         size_hint_y=None, height=58, background_color=(0.15, 0.35, 0.55, 1), color=(1, 1, 1, 1))
+            btn.bind(on_press=lambda inst, c=c: self.select_city(c))
+            self.sugg_box.add_widget(btn)
+        self.sugg_box.height = 62 * len(indexes)
+
+    def select_city(self, c):
+        self.my_lat, self.my_lon = c[3], c[4]
+        self.gps_fixed = True
+        self.manual_override = True
+        self.lbl_loc.text = 'Город: %s, %s\n(%.4f°, %.4f°)' % (c[0], self.country_name(c[2]), c[3], c[4])
+        self.lbl_loc.color = (1, 0.8, 0, 1)
+        self.city_input.text = ''
+        self.clear_suggestions()
+        self.calc()
+
+    def nearest_city(self, lat, lon):
+        best, best_d = None, None
+        if not self.cities:
+            return None
+        coslat = math.cos(math.radians(lat))
+        for c in self.cities:
+            dlat = c[3] - lat
+            dlon = (c[4] - lon) * coslat
+            d = dlat * dlat + dlon * dlon
+            if best_d is None or d < best_d:
+                best_d, best = d, c
+        return best
 
     def toggle_pole(self, inst):
         if self.btn_custom.state == 'down':
@@ -226,7 +333,11 @@ class ShadowCalcApp(App):
                 self.my_lat = lat
                 self.my_lon = lon
                 self.gps_fixed = True
-                self.lbl_loc.text = f'GPS: Ручной ввод\n({lat:.4f}°, {lon:.4f}°)'
+                c = self.nearest_city(lat, lon)
+                if c:
+                    self.lbl_loc.text = 'Ввод: %s, %s\n(%.4f°, %.4f°)' % (c[0], self.country_name(c[2]), lat, lon)
+                else:
+                    self.lbl_loc.text = 'GPS: Ручной ввод\n(%.4f°, %.4f°)' % (lat, lon)
                 self.lbl_loc.color = (1,0.8,0,1)
                 self.calc()
         except: pass
@@ -256,7 +367,11 @@ class ShadowCalcApp(App):
     def got_fix(self, lat, lon):
         self.my_lat, self.my_lon = lat, lon
         self.gps_fixed = True
-        self.lbl_loc.text = f'GPS: Получены\n({lat:.4f}°, {lon:.4f}°)'
+        c = self.nearest_city(lat, lon)
+        if c:
+            self.lbl_loc.text = 'GPS: %s, %s\n(%.4f°, %.4f°)' % (c[0], self.country_name(c[2]), lat, lon)
+        else:
+            self.lbl_loc.text = 'GPS: Получены\n(%.4f°, %.4f°)' % (lat, lon)
         self.lbl_loc.color = (0.2,1,0.2,1)
         self.calc()
 
