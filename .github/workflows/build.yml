@@ -16,7 +16,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: sudo apt-get update -y && sudo apt-get install -y libtool autoconf automake build-essential git zip unzip python3-distutils
-      - run: pip install --upgrade buildozer cython
+      - run: pip install buildozer==1.5.0 cython
       - run: yes y | buildozer -v android debug --allow-minsdk-ndkapi-mismatch
       - uses: actions/upload-artifact@v4
         with:
