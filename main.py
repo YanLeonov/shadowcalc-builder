@@ -48,93 +48,93 @@ def get_region_name(lat, lon):
     lat = round(lat, 2)
     lon = round(lon, 2)
     if -90 <= lat <= 90 and -180 <= lon <= 180:
-        if 23.0 <= lat <= 50.0 and -125.0 <= lon <= -115.0: return "Калифорния (США)"
-        elif 25.0 <= lat <= 50.0 and -105.0 <= lon <= -95.0: return "Техас (США)"
-        elif 25.0 <= lat <= 50.0 and -90.0 <= lon <= -80.0: return "Флорида (США)"
-        elif 15.0 <= lat <= 25.0 and -105.0 <= lon <= -90.0: return "Мексика"
-        elif 7.0 <= lat <= 15.0 and -85.0 <= lon <= -75.0: return "Центральная Америка"
-        elif -15.0 <= lat <= 7.0 and -85.0 <= lon <= -75.0: return "Колумбия"
-        elif -5.0 <= lat <= 5.0 and -80.0 <= lon <= -70.0: return "Эквадор"
-        elif -15.0 <= lat <= 0.0 and -75.0 <= lon <= -65.0: return "Перу"
-        elif -25.0 <= lat <= -15.0 and -70.0 <= lon <= -60.0: return "Боливия"
-        elif -30.0 <= lat <= -15.0 and -55.0 <= lon <= -40.0: return "Бразилия (юг)"
-        elif -15.0 <= lat <= 5.0 and -60.0 <= lon <= -50.0: return "Бразилия (север)"
-        elif -15.0 <= lat <= 5.0 and -35.0 <= lon <= -10.0: return "Южная Атлантика"
-        elif -25.0 <= lat <= -15.0 and -10.0 <= lon <= 15.0: return "Южная Африка (Ангола)"
-        elif -15.0 <= lat <= 0.0 and 8.0 <= lon <= 20.0: return "Центральная Африка (Конго)"
-        elif 0.0 <= lat <= 15.0 and -5.0 <= lon <= 10.0: return "Западная Африка (Гвинея)"
-        elif 10.0 <= lat <= 23.0 and 0.0 <= lon <= 15.0: return "Сахель (Чад)"
-        elif 10.0 <= lat <= 23.0 and 30.0 <= lon <= 45.0: return "Судан"
-        elif 0.0 <= lat <= 15.0 and 35.0 <= lon <= 50.0: return "Восточная Африка (Эфиопия)"
-        elif 12.0 <= lat <= 25.0 and 42.0 <= lon <= 55.0: return "Йемен"
-        elif 10.0 <= lat <= 25.0 and 55.0 <= lon <= 62.0: return "Оман"
-        elif 5.0 <= lat <= 25.0 and 62.0 <= lon <= 78.0: return "Аравийское море"
-        elif 5.0 <= lat <= 15.0 and 75.0 <= lon <= 85.0: return "Индия (юг)"
-        elif 15.0 <= lat <= 25.0 and 72.0 <= lon <= 85.0: return "Индия (север)"
-        elif 8.0 <= lat <= 25.0 and 85.0 <= lon <= 100.0: return "Бангладеш и Мьянма"
-        elif 0.0 <= lat <= 15.0 and 95.0 <= lon <= 110.0: return "Индонезия (Суматра)"
-        elif -10.0 <= lat <= 0.0 and 105.0 <= lon <= 120.0: return "Индонезия (Ява)"
-        elif 10.0 <= lat <= 25.0 and 100.0 <= lon <= 110.0: return "Таиланд"
-        elif 10.0 <= lat <= 20.0 and 105.0 <= lon <= 115.0: return "Вьетнам"
-        elif 20.0 <= lat <= 30.0 and 110.0 <= lon <= 125.0: return "Южный Китай"
-        elif 5.0 <= lat <= 20.0 and 120.0 <= lon <= 130.0: return "Филиппины"
-        elif -15.0 <= lat <= -5.0 and 120.0 <= lon <= 145.0: return "Австралия (север)"
-        elif -30.0 <= lat <= -15.0 and 145.0 <= lon <= 155.0: return "Австралия (восток)"
-        elif -25.0 <= lat <= -15.0 and 110.0 <= lon <= 120.0: return "Австралия (запад)"
-        elif -20.0 <= lat <= -5.0 and 45.0 <= lon <= 55.0: return "Мадагаскар"
-        elif -25.0 <= lat <= -20.0 and 35.0 <= lon <= 45.0: return "Мозамбик"
-        elif 35.0 <= lat <= 50.0 and 25.0 <= lon <= 40.0: return "Греция и Турция"
-        elif 40.0 <= lat <= 55.0 and -10.0 <= lon <= 0.0: return "Испания и Португалия"
-        elif 40.0 <= lat <= 50.0 and -5.0 <= lon <= 5.0: return "Франция"
-        elif 50.0 <= lat <= 60.0 and -10.0 <= lon <= 5.0: return "Британия"
-        elif 35.0 <= lat <= 50.0 and -80.0 <= lon <= -70.0: return "Восточное побережье США"
-        elif 30.0 <= lat <= 45.0 and -125.0 <= lon <= -115.0: return "Западное побережье США"
-        elif -55.0 <= lat <= -35.0 and -75.0 <= lon <= -65.0: return "Патагония (Чили)"
-        elif -55.0 <= lat <= -35.0 and -70.0 <= lon <= -55.0: return "Аргентина"
-        elif -30.0 <= lat <= -20.0 and 25.0 <= lon <= 35.0: return "Южная Африка (Зимбабве)"
-        elif -35.0 <= lat <= -20.0 and 15.0 <= lon <= 30.0: return "Южная Африка (Намибия)"
-        elif -35.0 <= lat <= -25.0 and 25.0 <= lon <= 35.0: return "ЮАР"
-        elif 55.0 <= lat <= 70.0 and 30.0 <= lon <= 60.0: return "Северная Европа (Россия)"
-        elif 45.0 <= lat <= 55.0 and 35.0 <= lon <= 55.0: return "Центральная Россия"
-        elif 45.0 <= lat <= 60.0 and 55.0 <= lon <= 90.0: return "Урал и Западная Сибирь"
-        elif 50.0 <= lat <= 75.0 and 70.0 <= lon <= 90.0: return "Нижневартовск (Сибирь)"
-        elif 45.0 <= lat <= 60.0 and 90.0 <= lon <= 120.0: return "Восточная Сибирь"
-        elif 40.0 <= lat <= 55.0 and 120.0 <= lon <= 145.0: return "Дальний Восток"
-        elif 35.0 <= lat <= 45.0 and 135.0 <= lon <= 145.0: return "Япония"
-        elif 50.0 <= lat <= 60.0 and -135.0 <= lon <= -125.0: return "Аляска"
-        elif 40.0 <= lat <= 60.0 and -140.0 <= lon <= -120.0: return "Канада (запад)"
-        elif 40.0 <= lat <= 55.0 and -100.0 <= lon <= -80.0: return "Центральная Канада"
-        elif 40.0 <= lat <= 50.0 and -95.0 <= lon <= -85.0: return "Великие равнины США"
-        elif -30.0 <= lat <= 10.0 and -180.0 <= lon <= -80.0: return "Тихий океан"
-        elif -30.0 <= lat <= 10.0 and -80.0 <= lon <= -40.0: return "Южная Америка"
-        elif -30.0 <= lat <= 10.0 and -40.0 <= lon <= -10.0: return "Атлантический океан"
-        elif -30.0 <= lat <= 10.0 and -10.0 <= lon <= 40.0: return "Африка (центр)"
-        elif -30.0 <= lat <= 10.0 and 40.0 <= lon <= 110.0: return "Индийский океан"
-        elif -30.0 <= lat <= 10.0 and 110.0 <= lon <= 145.0: return "Юго-Восточная Азия"
-        elif -30.0 <= lat <= 10.0 and 145.0 <= lon <= 180.0: return "Тихий океан (западная часть)"
-        elif 10.0 <= lat <= 55.0 and -80.0 <= lon <= -10.0: return "Атлантический океан (север)"
-        elif 10.0 <= lat <= 30.0 and -10.0 <= lon <= 50.0: return "Северная Африка"
-        elif 10.0 <= lat <= 55.0 and 50.0 <= lon <= 100.0: return "Евразия (юг)"
-        elif 30.0 <= lat <= 55.0 and -10.0 <= lon <= 50.0: return "Европа"
-        elif 30.0 <= lat <= 55.0 and 100.0 <= lon <= 145.0: return "Китай и Корея"
-        elif 30.0 <= lat <= 55.0 and -135.0 <= lon <= -100.0: return "Северная Америка (запад)"
-        elif 30.0 <= lat <= 55.0 and -100.0 <= lon <= -70.0: return "Северная Америка (восток)"
-        elif 55.0 <= lat <= 75.0 and -180.0 <= lon <= 180.0: return "Арктика"
-        elif -90.0 <= lat <= -55.0 and -180.0 <= lon <= 180.0: return "Антарктида"
-        elif 53.0 <= lat <= 56.0 and 35.0 <= lon <= 39.0: return "Москва и область"
-        elif 55.0 <= lat <= 65.0 and 60.0 <= lon <= 70.0: return "Сибирь (ХМАО)"
-        elif 40.0 <= lat <= 55.0 and 60.0 <= lon <= 75.0: return "Узбекистан"
-        elif 45.0 <= lat <= 55.0 and 20.0 <= lon <= 30.0: return "Украина"
-        elif 35.0 <= lat <= 50.0 and -120.0 <= lon <= -105.0: return "Запад США"
-        elif 10.0 <= lat <= 18.0 and -90.0 <= lon <= -80.0: return "Карибское море"
-        elif 0.0 <= lat <= 10.0 and -90.0 <= lon <= -75.0: return "Экваториальная Америка"
-        elif 30.0 <= lat <= 38.0 and -15.0 <= lon <= 10.0: return "Средиземноморье"
-        elif 5.0 <= lat <= 30.0 and 10.0 <= lon <= 30.0: return "Центральная Сахара"
-        elif 30.0 <= lat <= 40.0 and 30.0 <= lon <= 45.0: return "Ближний Восток"
-        elif 15.0 <= lat <= 27.0 and 45.0 <= lon <= 55.0: return "Центральная Аравия"
-        elif 15.0 <= lat <= 28.0 and 65.0 <= lon <= 75.0: return "Пакистан"
-        elif 30.0 <= lat <= 40.0 and 105.0 <= lon <= 120.0: return "Центральный Китай"
-    return "Индийский океан"
+        if 23.0 <= lat <= 50.0 and -125.0 <= lon <= -115.0: return "Калифорния (California)"
+        elif 25.0 <= lat <= 50.0 and -105.0 <= lon <= -95.0: return "Техас (Texas)"
+        elif 25.0 <= lat <= 50.0 and -90.0 <= lon <= -80.0: return "Флорида (Florida)"
+        elif 15.0 <= lat <= 25.0 and -105.0 <= lon <= -90.0: return "Мексика (Mexico)"
+        elif 7.0 <= lat <= 15.0 and -85.0 <= lon <= -75.0: return "Центральная Америка (Central America)"
+        elif -15.0 <= lat <= 7.0 and -85.0 <= lon <= -75.0: return "Колумбия (Colombia)"
+        elif -5.0 <= lat <= 5.0 and -80.0 <= lon <= -70.0: return "Эквадор (Ecuador)"
+        elif -15.0 <= lat <= 0.0 and -75.0 <= lon <= -65.0: return "Перу (Peru)"
+        elif -25.0 <= lat <= -15.0 and -70.0 <= lon <= -60.0: return "Боливия (Bolivia)"
+        elif -30.0 <= lat <= -15.0 and -55.0 <= lon <= -40.0: return "Бразилия юг (Southern Brazil)"
+        elif -15.0 <= lat <= 5.0 and -60.0 <= lon <= -50.0: return "Бразилия север (Northern Brazil)"
+        elif -15.0 <= lat <= 5.0 and -35.0 <= lon <= -10.0: return "Южная Атлантика (South Atlantic)"
+        elif -25.0 <= lat <= -15.0 and -10.0 <= lon <= 15.0: return "Ангола (Angola)"
+        elif -15.0 <= lat <= 0.0 and 8.0 <= lon <= 20.0: return "Конго (Congo)"
+        elif 0.0 <= lat <= 15.0 and -5.0 <= lon <= 10.0: return "Гвинея (Guinea)"
+        elif 10.0 <= lat <= 23.0 and 0.0 <= lon <= 15.0: return "Сахель/Чад (Sahel/Chad)"
+        elif 10.0 <= lat <= 23.0 and 30.0 <= lon <= 45.0: return "Судан (Sudan)"
+        elif 0.0 <= lat <= 15.0 and 35.0 <= lon <= 50.0: return "Эфиопия (Ethiopia)"
+        elif 12.0 <= lat <= 25.0 and 42.0 <= lon <= 55.0: return "Йемен (Yemen)"
+        elif 10.0 <= lat <= 25.0 and 55.0 <= lon <= 62.0: return "Оман (Oman)"
+        elif 5.0 <= lat <= 25.0 and 62.0 <= lon <= 78.0: return "Аравийское море (Arabian Sea)"
+        elif 5.0 <= lat <= 15.0 and 75.0 <= lon <= 85.0: return "Индия юг (Southern India)"
+        elif 15.0 <= lat <= 25.0 and 72.0 <= lon <= 85.0: return "Индия север (Northern India)"
+        elif 8.0 <= lat <= 25.0 and 85.0 <= lon <= 100.0: return "Бангладеш/Мьянма (Bangladesh/Myanmar)"
+        elif 0.0 <= lat <= 15.0 and 95.0 <= lon <= 110.0: return "Суматра (Sumatra)"
+        elif -10.0 <= lat <= 0.0 and 105.0 <= lon <= 120.0: return "Ява (Java)"
+        elif 10.0 <= lat <= 25.0 and 100.0 <= lon <= 110.0: return "Таиланд (Thailand)"
+        elif 10.0 <= lat <= 20.0 and 105.0 <= lon <= 115.0: return "Вьетнам (Vietnam)"
+        elif 20.0 <= lat <= 30.0 and 110.0 <= lon <= 125.0: return "Южный Китай (Southern China)"
+        elif 5.0 <= lat <= 20.0 and 120.0 <= lon <= 130.0: return "Филиппины (Philippines)"
+        elif -15.0 <= lat <= -5.0 and 120.0 <= lon <= 145.0: return "Австралия север (Northern Australia)"
+        elif -30.0 <= lat <= -15.0 and 145.0 <= lon <= 155.0: return "Австралия восток (Eastern Australia)"
+        elif -25.0 <= lat <= -15.0 and 110.0 <= lon <= 120.0: return "Австралия запад (Western Australia)"
+        elif -20.0 <= lat <= -5.0 and 45.0 <= lon <= 55.0: return "Мадагаскар (Madagascar)"
+        elif -25.0 <= lat <= -20.0 and 35.0 <= lon <= 45.0: return "Мозамбик (Mozambique)"
+        elif 35.0 <= lat <= 50.0 and 25.0 <= lon <= 40.0: return "Греция/Турция (Greece/Turkey)"
+        elif 40.0 <= lat <= 55.0 and -10.0 <= lon <= 0.0: return "Испания/Португалия (Spain/Portugal)"
+        elif 40.0 <= lat <= 50.0 and -5.0 <= lon <= 5.0: return "Франция (France)"
+        elif 50.0 <= lat <= 60.0 and -10.0 <= lon <= 5.0: return "Британия (Britain)"
+        elif 35.0 <= lat <= 50.0 and -80.0 <= lon <= -70.0: return "Вост. побережье США (US East Coast)"
+        elif 30.0 <= lat <= 45.0 and -125.0 <= lon <= -115.0: return "Зап. побережье США (US West Coast)"
+        elif -55.0 <= lat <= -35.0 and -75.0 <= lon <= -65.0: return "Патагония/Чили (Patagonia/Chile)"
+        elif -55.0 <= lat <= -35.0 and -70.0 <= lon <= -55.0: return "Аргентина (Argentina)"
+        elif -30.0 <= lat <= -20.0 and 25.0 <= lon <= 35.0: return "Зимбабве (Zimbabwe)"
+        elif -35.0 <= lat <= -20.0 and 15.0 <= lon <= 30.0: return "Намибия (Namibia)"
+        elif -35.0 <= lat <= -25.0 and 25.0 <= lon <= 35.0: return "ЮАР (South Africa)"
+        elif 55.0 <= lat <= 70.0 and 30.0 <= lon <= 60.0: return "Север Европы/Россия (Northern Europe)"
+        elif 45.0 <= lat <= 55.0 and 35.0 <= lon <= 55.0: return "Центральная Россия (Central Russia)"
+        elif 45.0 <= lat <= 60.0 and 55.0 <= lon <= 90.0: return "Урал/Зап. Сибирь (Ural/West Siberia)"
+        elif 50.0 <= lat <= 75.0 and 70.0 <= lon <= 90.0: return "Нижневартовск/Сибирь (Nizhnevartovsk/Siberia)"
+        elif 45.0 <= lat <= 60.0 and 90.0 <= lon <= 120.0: return "Восточная Сибирь (Eastern Siberia)"
+        elif 40.0 <= lat <= 55.0 and 120.0 <= lon <= 145.0: return "Дальний Восток (Far East)"
+        elif 35.0 <= lat <= 45.0 and 135.0 <= lon <= 145.0: return "Япония (Japan)"
+        elif 50.0 <= lat <= 60.0 and -135.0 <= lon <= -125.0: return "Аляска (Alaska)"
+        elif 40.0 <= lat <= 60.0 and -140.0 <= lon <= -120.0: return "Канада запад (Western Canada)"
+        elif 40.0 <= lat <= 55.0 and -100.0 <= lon <= -80.0: return "Центральная Канада (Central Canada)"
+        elif 40.0 <= lat <= 50.0 and -95.0 <= lon <= -85.0: return "Великие равнины США (US Great Plains)"
+        elif -30.0 <= lat <= 10.0 and -180.0 <= lon <= -80.0: return "Тихий океан (Pacific Ocean)"
+        elif -45.0 <= lat <= 5.0 and -90.0 <= lon <= -35.0: return "Южная Америка (South America)"
+        elif -30.0 <= lat <= 10.0 and -40.0 <= lon <= -10.0: return "Атлантический океан (Atlantic Ocean)"
+        elif -30.0 <= lat <= 10.0 and -10.0 <= lon <= 40.0: return "Центральная Африка (Central Africa)"
+        elif -30.0 <= lat <= 10.0 and 40.0 <= lon <= 110.0: return "Индийский океан (Indian Ocean)"
+        elif -30.0 <= lat <= 10.0 and 110.0 <= lon <= 145.0: return "Юго-Восточная Азия (Southeast Asia)"
+        elif -30.0 <= lat <= 10.0 and 145.0 <= lon <= 180.0: return "Тихий океан запад (West Pacific)"
+        elif 10.0 <= lat <= 55.0 and -80.0 <= lon <= -10.0: return "Атлантика север (North Atlantic)"
+        elif 10.0 <= lat <= 30.0 and -10.0 <= lon <= 50.0: return "Северная Африка (North Africa)"
+        elif 10.0 <= lat <= 55.0 and 50.0 <= lon <= 100.0: return "Евразия юг (Southern Eurasia)"
+        elif 30.0 <= lat <= 55.0 and -10.0 <= lon <= 50.0: return "Европа (Europe)"
+        elif 30.0 <= lat <= 55.0 and 100.0 <= lon <= 145.0: return "Китай/Корея (China/Korea)"
+        elif 30.0 <= lat <= 55.0 and -135.0 <= lon <= -100.0: return "Северная Америка запад (Western North America)"
+        elif 30.0 <= lat <= 55.0 and -100.0 <= lon <= -70.0: return "Северная Америка восток (Eastern North America)"
+        elif 55.0 <= lat <= 75.0 and -180.0 <= lon <= 180.0: return "Арктика (Arctic)"
+        elif -90.0 <= lat <= -55.0 and -180.0 <= lon <= 180.0: return "Антарктида (Antarctica)"
+        elif 53.0 <= lat <= 56.0 and 35.0 <= lon <= 39.0: return "Москва (Moscow)"
+        elif 55.0 <= lat <= 65.0 and 60.0 <= lon <= 70.0: return "ХМАО/Сибирь (KhMAO/Siberia)"
+        elif 40.0 <= lat <= 55.0 and 60.0 <= lon <= 75.0: return "Узбекистан (Uzbekistan)"
+        elif 45.0 <= lat <= 55.0 and 20.0 <= lon <= 30.0: return "Украина (Ukraine)"
+        elif 35.0 <= lat <= 50.0 and -120.0 <= lon <= -105.0: return "Запад США (Western USA)"
+        elif 10.0 <= lat <= 18.0 and -90.0 <= lon <= -80.0: return "Карибское море (Caribbean Sea)"
+        elif 0.0 <= lat <= 10.0 and -90.0 <= lon <= -75.0: return "Экваториальная Америка (Equatorial America)"
+        elif 30.0 <= lat <= 38.0 and -15.0 <= lon <= 10.0: return "Средиземноморье (Mediterranean)"
+        elif 5.0 <= lat <= 30.0 and 10.0 <= lon <= 30.0: return "Центральная Сахара (Central Sahara)"
+        elif 30.0 <= lat <= 40.0 and 30.0 <= lon <= 45.0: return "Ближний Восток (Middle East)"
+        elif 15.0 <= lat <= 27.0 and 45.0 <= lon <= 55.0: return "Центральная Аравия (Central Arabia)"
+        elif 15.0 <= lat <= 28.0 and 65.0 <= lon <= 75.0: return "Пакистан (Pakistan)"
+        elif 30.0 <= lat <= 40.0 and 105.0 <= lon <= 120.0: return "Центральный Китай (Central China)"
+    return "Индийский океан (Indian Ocean)"
 
 class RoundYellowButton(Button):
     def __init__(self, **kwargs):
@@ -161,33 +161,33 @@ class ShadowCalcApp(App):
             try: request_permissions([Permission.ACCESS_FINE_LOCATION, Permission.ACCESS_COARSE_LOCATION])
             except: pass
         root = ScrollView(size_hint=(1,1))
-        main_layout = BoxLayout(orientation='vertical', padding=20, spacing=15, size_hint_y=None)
+        main_layout = BoxLayout(orientation='vertical', padding=14, spacing=8, size_hint_y=None)
         main_layout.bind(minimum_height=main_layout.setter('height'))
-        main_layout.add_widget(Label(text='== АВТО-ЗЕНИТ СОЛНЦА ==', font_size=38, bold=True, color=(1,0.9,0,1), size_hint_y=None, height=45))
-        self.lbl_zenith_info = Label(text='Определение зенита...', font_size=34, bold=True, halign='center', size_hint_y=None, height=100)
+        main_layout.add_widget(Label(text='== АВТО-ЗЕНИТ СОЛНЦА ==', font_size=34, bold=True, color=(1,0.9,0,1), size_hint_y=None, height=40))
+        self.lbl_zenith_info = Label(text='Определение зенита...', font_size=30, bold=True, halign='center', size_hint_y=None, height=80)
         main_layout.add_widget(self.lbl_zenith_info)
         Clock.schedule_once(lambda dt: self.update_zenith(), 0.1)
-        btn_container = BoxLayout(orientation='vertical', size_hint_y=None, height=260, padding=5)
+        btn_container = BoxLayout(orientation='vertical', size_hint_y=None, height=200, padding=5)
         self.calc_btn = RoundYellowButton(text='РАСЧЁТ', font_size=42, bold=True, color=(0,0,0,1), halign='center')
         self.calc_btn.bind(on_press=self.on_calc)
         btn_container.add_widget(self.calc_btn)
         main_layout.add_widget(btn_container)
-        self.txt_result = Label(text='Расстояние (D): Вычисление...\nВысота (H): Ожидание тени', font_size=36, bold=True, halign='center', size_hint_y=None, height=110)
+        self.txt_result = Label(text='Расстояние (D): Вычисление...\nВысота (H): Ожидание тени', font_size=32, bold=True, halign='center', size_hint_y=None, height=90)
         main_layout.add_widget(self.txt_result)
-        main_layout.add_widget(Label(text='== ДАННЫЕ ИЗМЕРЯЛЬЩИКА ==', font_size=36, bold=True, color=(0.2,0.6,1,1), size_hint_y=None, height=45))
-        self.lbl_loc = Label(text='GPS: Поиск...', font_size=32, bold=True, color=(0.2,1,0.2,1), halign='center', size_hint_y=None, height=100)
+        main_layout.add_widget(Label(text='== ДАННЫЕ ИЗМЕРЯЛЬЩИКА ==', font_size=32, bold=True, color=(0.2,0.6,1,1), size_hint_y=None, height=40))
+        self.lbl_loc = Label(text='GPS: Поиск...', font_size=28, bold=True, color=(0.2,1,0.2,1), halign='center', size_hint_y=None, height=80)
         main_layout.add_widget(self.lbl_loc)
-        self.city_input = TextInput(hint_text='Город (начните вводить название)', multiline=False, font_size=28, size_hint_y=None, height=70)
+        self.city_input = TextInput(hint_text='Город (начните вводить название)', multiline=False, font_size=26, size_hint_y=None, height=60)
         self.city_input.bind(text=self.on_city_input)
         main_layout.add_widget(self.city_input)
         self.sugg_box = BoxLayout(orientation='vertical', spacing=4, size_hint_y=None, height=0)
         main_layout.add_widget(self.sugg_box)
-        self.lbl_city_hint = Label(text='Загрузка базы городов...', font_size=24, color=(0.8,0.8,0.8,1), size_hint_y=None, height=32)
+        self.lbl_city_hint = Label(text='Загрузка базы городов...', font_size=22, color=(0.8,0.8,0.8,1), size_hint_y=None, height=28)
         main_layout.add_widget(self.lbl_city_hint)
-        self.btn_manual = Button(text='Ввести координаты вручную', font_size=28, bold=True, background_color=(0.3,0.3,0.3,1), color=(1,1,1,1), size_hint_y=None, height=60)
+        self.btn_manual = Button(text='Ввести координаты вручную', font_size=26, bold=True, background_color=(0.3,0.3,0.3,1), color=(1,1,1,1), size_hint_y=None, height=54)
         self.btn_manual.bind(on_press=self.toggle_manual)
         main_layout.add_widget(self.btn_manual)
-        self.btn_retry = Button(text='Повторить поиск GPS', font_size=28, bold=True, background_color=(0,0.4,0.6,1), color=(1,1,1,1), size_hint_y=None, height=55)
+        self.btn_retry = Button(text='Повторить поиск GPS', font_size=26, bold=True, background_color=(0,0.4,0.6,1), color=(1,1,1,1), size_hint_y=None, height=50)
         self.btn_retry.bind(on_press=lambda x: self.retry_gps())
         main_layout.add_widget(self.btn_retry)
         self.manual_box = BoxLayout(orientation='horizontal', spacing=10, size_hint_y=None, height=70)
@@ -201,7 +201,7 @@ class ShadowCalcApp(App):
         self.manual_box.opacity = 0
         self.manual_box.disabled = True
         main_layout.add_widget(self.manual_box)
-        pole = BoxLayout(orientation='horizontal', spacing=15, size_hint_y=None, height=75)
+        pole = BoxLayout(orientation='horizontal', spacing=12, size_hint_y=None, height=65)
         self.btn_std = ToggleButton(text='Стандарт (1 м)', state='down', group='pole', font_size=30, bold=True)
         self.btn_custom = ToggleButton(text='Свой шест', state='normal', group='pole', font_size=30, bold=True)
         self.btn_std.bind(on_press=self.toggle_pole)
@@ -209,10 +209,10 @@ class ShadowCalcApp(App):
         pole.add_widget(self.btn_std)
         pole.add_widget(self.btn_custom)
         main_layout.add_widget(pole)
-        self.h_input = TextInput(text='1.0', multiline=False, disabled=True, font_size=42, input_filter='float', size_hint_y=None, height=85)
+        self.h_input = TextInput(text='1.0', multiline=False, disabled=True, font_size=38, input_filter='float', size_hint_y=None, height=70)
         main_layout.add_widget(self.h_input)
-        main_layout.add_widget(Label(text='Впиши длину тени от шеста:', font_size=36, bold=True, size_hint_y=None, height=45))
-        self.l_input = TextInput(text='', multiline=False, font_size=42, input_filter='float', size_hint_y=None, height=85)
+        main_layout.add_widget(Label(text='Впиши длину тени от шеста:', font_size=32, bold=True, size_hint_y=None, height=38))
+        self.l_input = TextInput(text='', multiline=False, font_size=38, input_filter='float', size_hint_y=None, height=70)
         main_layout.add_widget(self.l_input)
         root.add_widget(main_layout)
         Clock.schedule_once(lambda dt: self.start_gps(), 0.5)
@@ -243,8 +243,8 @@ class ShadowCalcApp(App):
                     if self.gps_fixed and not self.manual_override:
                         c = self.nearest_city(self.my_lat, self.my_lon)
                         if c:
-                            self.lbl_loc.text = 'GPS: %s, %s\n(%.4f°, %.4f°)' % (
-                                c[0], self.country_name(c[2]), self.my_lat, self.my_lon)
+                            self.lbl_loc.text = 'GPS: %s (%s), %s\n(%.4f°, %.4f°)' % (
+                                c[0], c[1], self.country_name(c[2]), self.my_lat, self.my_lon)
                 else:
                     self.lbl_city_hint.text = 'База городов не найдена'
             Clock.schedule_once(apply, 0)
@@ -278,7 +278,7 @@ class ShadowCalcApp(App):
         self.sugg_box.clear_widgets()
         for i in indexes:
             c = self.cities[i]
-            btn = Button(text='%s — %s' % (c[0], self.country_name(c[2])), font_size=26, bold=True,
+            btn = Button(text='%s (%s) — %s' % (c[0], c[1], self.country_name(c[2])), font_size=26, bold=True,
                          size_hint_y=None, height=58, background_color=(0.15, 0.35, 0.55, 1), color=(1, 1, 1, 1))
             btn.bind(on_press=lambda inst, c=c: self.select_city(c))
             self.sugg_box.add_widget(btn)
@@ -288,7 +288,7 @@ class ShadowCalcApp(App):
         self.my_lat, self.my_lon = c[3], c[4]
         self.gps_fixed = True
         self.manual_override = True
-        self.lbl_loc.text = 'Город: %s, %s\n(%.4f°, %.4f°)' % (c[0], self.country_name(c[2]), c[3], c[4])
+        self.lbl_loc.text = 'Город: %s (%s), %s\n(%.4f°, %.4f°)' % (c[0], c[1], self.country_name(c[2]), c[3], c[4])
         self.lbl_loc.color = (1, 0.8, 0, 1)
         self.city_input.text = ''
         self.clear_suggestions()
@@ -335,7 +335,7 @@ class ShadowCalcApp(App):
                 self.gps_fixed = True
                 c = self.nearest_city(lat, lon)
                 if c:
-                    self.lbl_loc.text = 'Ввод: %s, %s\n(%.4f°, %.4f°)' % (c[0], self.country_name(c[2]), lat, lon)
+                    self.lbl_loc.text = 'Ввод: %s (%s), %s\n(%.4f°, %.4f°)' % (c[0], c[1], self.country_name(c[2]), lat, lon)
                 else:
                     self.lbl_loc.text = 'GPS: Ручной ввод\n(%.4f°, %.4f°)' % (lat, lon)
                 self.lbl_loc.color = (1,0.8,0,1)
@@ -369,7 +369,7 @@ class ShadowCalcApp(App):
         self.gps_fixed = True
         c = self.nearest_city(lat, lon)
         if c:
-            self.lbl_loc.text = 'GPS: %s, %s\n(%.4f°, %.4f°)' % (c[0], self.country_name(c[2]), lat, lon)
+            self.lbl_loc.text = 'GPS: %s (%s), %s\n(%.4f°, %.4f°)' % (c[0], c[1], self.country_name(c[2]), lat, lon)
         else:
             self.lbl_loc.text = 'GPS: Получены\n(%.4f°, %.4f°)' % (lat, lon)
         self.lbl_loc.color = (0.2,1,0.2,1)
