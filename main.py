@@ -1,7 +1,10 @@
 import os
 import json
 import math
+import logging
+import sys
 import threading
+import traceback
 from datetime import datetime
 from kivy.app import App
 from kivy.uix.boxlayout import BoxLayout
@@ -12,6 +15,7 @@ from kivy.uix.button import Button
 from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.scrollview import ScrollView
 from kivy.graphics import Color, Ellipse, RoundedRectangle, Line
+from kivy.graphics.instructions import InstructionGroup
 from kivy.metrics import dp, sp
 from kivy.core.window import Window
 from kivy.utils import platform
@@ -263,25 +267,31 @@ class RoundedInput(TextInput):
         kwargs.setdefault('font_size', sp(16))
         kwargs.setdefault('background_normal', '')
         kwargs.setdefault('background_active', '')
+        kwargs.setdefault('background_disabled_normal', '')
         kwargs.setdefault('background_color', (0, 0, 0, 0))
         kwargs.setdefault('foreground_color', TEXT)
+        kwargs.setdefault('disabled_foreground_color', (0.78, 0.82, 0.88, 1))
         kwargs.setdefault('cursor_color', ACCENT)
         kwargs.setdefault('hint_text_color', MUTED)
         kwargs.setdefault('padding', [dp(12), dp(12), dp(12), dp(12)])
         kwargs.setdefault('size_hint_y', None)
         kwargs.setdefault('height', dp(52))
         super().__init__(**kwargs)
+        # Свой фон рисуем отдельной группой ПЕРЕД инструкциями style.kv.
+        # Нельзя чистить canvas.before целиком: там лежит Color для текста
+        # и курсора. Из-за этого текст пропадал, пока поле в фокусе.
+        self._bg_group = InstructionGroup()
+        self.canvas.before.insert(0, self._bg_group)
         self.bind(pos=self._redraw, size=self._redraw, focus=self._redraw, disabled=self._redraw)
         self._redraw()
 
     def _redraw(self, *args):
-        self.canvas.before.clear()
-        border = ACCENT if self.focus else (0, 0, 0, 0)
-        with self.canvas.before:
-            Color(*CARD2)
-            RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(12)])
-            Color(*border)
-            Line(rounded_rectangle=(self.x, self.y, self.width, self.height, dp(12)), width=dp(1.2))
+        self._bg_group.clear()
+        self._bg_group.add(Color(*CARD2))
+        self._bg_group.add(RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(12)]))
+        if self.focus:
+            self._bg_group.add(Color(*ACCENT))
+            self._bg_group.add(Line(rounded_rectangle=(self.x, self.y, self.width, self.height, dp(12)), width=dp(1.2)))
 
 
 class RoundYellowButton(Button):
@@ -317,8 +327,32 @@ class RoundYellowButton(Button):
         self.text_size = (self.width - dp(18), self.height)
 
 class ShadowCalcApp(App):
+    def _setup_logging(self):
+        try:
+            path = os.path.join(self.user_data_dir, 'shadowcalc.log')
+            handler = logging.FileHandler(path, mode='a', encoding='utf-8')
+            handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
+            logging.getLogger('kivy').addHandler(handler)
+            self._log_handler = handler
+        except Exception:
+            pass
+
+    def _install_crash_hook(self):
+        def hook(exc_type, exc_value, exc_tb):
+            try:
+                path = os.path.join(self.user_data_dir, 'crash.log')
+                with open(path, 'a', encoding='utf-8') as f:
+                    f.write('\n--- %s ---\n' % datetime.now().isoformat())
+                    traceback.print_exception(exc_type, exc_value, exc_tb, file=f)
+            except Exception:
+                pass
+            sys.__excepthook__(exc_type, exc_value, exc_tb)
+        sys.excepthook = hook
+
     def build(self):
         self.title = 'ShadowCalc'
+        self._setup_logging()
+        self._install_crash_hook()
         Window.clearcolor = BG
         self.my_lat, self.my_lon = 60.92, 76.60
         self.gps_fixed = False

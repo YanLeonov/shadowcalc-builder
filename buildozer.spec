@@ -1,10 +1,11 @@
 [app]
 title = ShadowCalc
-package.name = shadowcalc11
+package.name = shadowcalc12
 package.domain = org.test
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,json
-version = 0.1.11
+version = 0.1.12
+icon.filename = %(source.dir)s/icon.png
 requirements = python3,kivy,pyjnius
 orientation = portrait
 android.permissions = ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION
