@@ -5,12 +5,15 @@ import threading
 from datetime import datetime
 from kivy.app import App
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.scrollview import ScrollView
-from kivy.graphics import Color, Ellipse
+from kivy.graphics import Color, Ellipse, RoundedRectangle, Line
+from kivy.metrics import dp, sp
+from kivy.core.window import Window
 from kivy.utils import platform
 from kivy.clock import Clock
 
@@ -136,21 +139,187 @@ def get_region_name(lat, lon):
         elif 30.0 <= lat <= 40.0 and 105.0 <= lon <= 120.0: return "Центральный Китай (Central China)"
     return "Индийский океан (Indian Ocean)"
 
-class RoundYellowButton(Button):
+BG = (0.047, 0.055, 0.071, 1)
+CARD = (0.086, 0.102, 0.125, 1)
+CARD2 = (0.118, 0.137, 0.169, 1)
+ACCENT = (1.0, 0.84, 0.04, 1)
+TEXT = (0.95, 0.96, 0.98, 1)
+MUTED = (0.55, 0.60, 0.68, 1)
+GREEN = (0.22, 0.78, 0.36, 1)
+BLUE = (0.24, 0.55, 1.0, 1)
+RED = (1.0, 0.30, 0.26, 1)
+
+
+class LeftLabel(Label):
     def __init__(self, **kwargs):
+        kwargs.setdefault('halign', 'left')
+        kwargs.setdefault('valign', 'middle')
+        kwargs.setdefault('size_hint_y', None)
         super().__init__(**kwargs)
-        self.background_color = (0,0,0,0)
-        self.bind(pos=self.update_canvas, size=self.update_canvas)
-    def update_canvas(self, *args):
+        self.bind(width=self._sync_text_size)
+        self._sync_text_size(self, self.width)
+
+    def _sync_text_size(self, inst, width):
+        self.text_size = (width, None)
+
+
+class WrapLabel(Label):
+    def __init__(self, **kwargs):
+        kwargs.setdefault('halign', 'left')
+        kwargs.setdefault('valign', 'middle')
+        kwargs.setdefault('size_hint_y', None)
+        super().__init__(**kwargs)
+        self.bind(width=self._sync_layout, texture_size=self._sync_layout)
+        self._sync_layout()
+
+    def _sync_layout(self, *args):
+        if self.width <= 0:
+            return
+        self.text_size = (self.width, None)
+        self.height = max(dp(20), self.texture_size[1] + dp(4))
+
+
+class SectionTitle(LeftLabel):
+    def __init__(self, **kwargs):
+        kwargs.setdefault('font_size', sp(12))
+        kwargs.setdefault('bold', True)
+        kwargs.setdefault('color', MUTED)
+        kwargs.setdefault('height', dp(18))
+        super().__init__(**kwargs)
+
+
+class Card(BoxLayout):
+    def __init__(self, **kwargs):
+        kwargs.setdefault('orientation', 'vertical')
+        kwargs.setdefault('padding', dp(14))
+        kwargs.setdefault('spacing', dp(10))
+        kwargs.setdefault('size_hint_y', None)
+        super().__init__(**kwargs)
+        self.bind(pos=self._redraw, size=self._redraw, minimum_height=self._sync_height)
+        self._sync_height()
+        self._redraw()
+
+    def _sync_height(self, *args):
+        self.height = self.minimum_height
+
+    def _redraw(self, *args):
         self.canvas.before.clear()
         with self.canvas.before:
-            Color(1,0.9,0,1)
-            s = min(self.width, self.height)
-            Ellipse(pos=(self.x+(self.width-s)/2, self.y+(self.height-s)/2), size=(s,s))
+            Color(*CARD)
+            RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(16)])
+
+
+class RoundedButton(Button):
+    def __init__(self, bg=CARD2, fg=TEXT, radius=None, **kwargs):
+        self._bg = bg
+        self._radius = radius if radius is not None else dp(12)
+        kwargs.setdefault('background_normal', '')
+        kwargs.setdefault('background_color', (0, 0, 0, 0))
+        kwargs.setdefault('color', fg)
+        kwargs.setdefault('font_size', sp(15))
+        kwargs.setdefault('bold', True)
+        kwargs.setdefault('size_hint_y', None)
+        kwargs.setdefault('height', dp(46))
+        super().__init__(**kwargs)
+        self.bind(pos=self._redraw, size=self._redraw, state=self._redraw, disabled=self._redraw)
+        self._redraw()
+
+    def _redraw(self, *args):
+        self.canvas.before.clear()
+        col = self._bg
+        if self.disabled:
+            col = (col[0] * 0.45, col[1] * 0.45, col[2] * 0.45, 1)
+        elif self.state == 'down':
+            col = (col[0] * 0.78, col[1] * 0.78, col[2] * 0.78, 1)
+        with self.canvas.before:
+            Color(*col)
+            RoundedRectangle(pos=self.pos, size=self.size, radius=[self._radius])
+
+
+class SegToggle(ToggleButton):
+    def __init__(self, **kwargs):
+        kwargs.setdefault('background_normal', '')
+        kwargs.setdefault('background_color', (0, 0, 0, 0))
+        kwargs.setdefault('font_size', sp(14))
+        kwargs.setdefault('bold', True)
+        kwargs.setdefault('size_hint_y', None)
+        kwargs.setdefault('height', dp(46))
+        super().__init__(**kwargs)
+        self.bind(pos=self._redraw, size=self._redraw, state=self._redraw)
+        self._redraw()
+
+    def _redraw(self, *args):
+        self.canvas.before.clear()
+        on = self.state == 'down'
+        with self.canvas.before:
+            Color(*(ACCENT if on else CARD2))
+            RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(12)])
+        self.color = (0, 0, 0, 1) if on else TEXT
+
+
+class RoundedInput(TextInput):
+    def __init__(self, **kwargs):
+        kwargs.setdefault('multiline', False)
+        kwargs.setdefault('font_size', sp(16))
+        kwargs.setdefault('background_normal', '')
+        kwargs.setdefault('background_active', '')
+        kwargs.setdefault('background_color', (0, 0, 0, 0))
+        kwargs.setdefault('foreground_color', TEXT)
+        kwargs.setdefault('cursor_color', ACCENT)
+        kwargs.setdefault('hint_text_color', MUTED)
+        kwargs.setdefault('padding', [dp(12), dp(12), dp(12), dp(12)])
+        kwargs.setdefault('size_hint_y', None)
+        kwargs.setdefault('height', dp(52))
+        super().__init__(**kwargs)
+        self.bind(pos=self._redraw, size=self._redraw, focus=self._redraw, disabled=self._redraw)
+        self._redraw()
+
+    def _redraw(self, *args):
+        self.canvas.before.clear()
+        border = ACCENT if self.focus else (0, 0, 0, 0)
+        with self.canvas.before:
+            Color(*CARD2)
+            RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(12)])
+            Color(*border)
+            Line(rounded_rectangle=(self.x, self.y, self.width, self.height, dp(12)), width=dp(1.2))
+
+
+class RoundYellowButton(Button):
+    def __init__(self, **kwargs):
+        kwargs.setdefault('background_normal', '')
+        kwargs.setdefault('background_color', (0, 0, 0, 0))
+        kwargs.setdefault('color', (0, 0, 0, 1))
+        kwargs.setdefault('font_size', sp(21))
+        kwargs.setdefault('bold', True)
+        kwargs.setdefault('halign', 'center')
+        kwargs.setdefault('valign', 'middle')
+        kwargs.setdefault('size_hint', (None, None))
+        kwargs.setdefault('size', (dp(150), dp(150)))
+        super().__init__(**kwargs)
+        self.bind(pos=self.update_canvas, size=self.update_canvas, state=self.update_canvas)
+        self.update_canvas()
+
+    def update_canvas(self, *args):
+        self.canvas.before.clear()
+        s = min(self.width, self.height)
+        if s <= dp(4):
+            return
+        cx = self.x + (self.width - s) / 2
+        cy = self.y + (self.height - s) / 2
+        down = getattr(self, 'state', 'normal') == 'down'
+        with self.canvas.before:
+            Color(0, 0, 0, 0.35)
+            Ellipse(pos=(cx, cy - dp(4)), size=(s, s))
+            Color(*(ACCENT if not down else (0.88, 0.72, 0.0, 1)))
+            Ellipse(pos=(cx, cy), size=(s, s))
+            Color(1, 1, 1, 0.28)
+            Line(circle=(cx + s / 2, cy + s / 2, s / 2 - dp(2)), width=dp(1.5))
+        self.text_size = (self.width - dp(18), self.height)
 
 class ShadowCalcApp(App):
     def build(self):
         self.title = 'ShadowCalc'
+        Window.clearcolor = BG
         self.my_lat, self.my_lon = 60.92, 76.60
         self.gps_fixed = False
         self.manual_override = False
@@ -160,61 +329,89 @@ class ShadowCalcApp(App):
         if platform == 'android':
             try: request_permissions([Permission.ACCESS_FINE_LOCATION, Permission.ACCESS_COARSE_LOCATION])
             except: pass
-        root = ScrollView(size_hint=(1,1))
-        main_layout = BoxLayout(orientation='vertical', padding=20, spacing=15, size_hint_y=None)
-        main_layout.bind(minimum_height=main_layout.setter('height'))
-        main_layout.add_widget(Label(text='== АВТО-ЗЕНИТ СОЛНЦА ==', font_size=38, bold=True, color=(1,0.9,0,1), size_hint_y=None, height=45))
-        self.lbl_zenith_info = Label(text='Определение зенита...', font_size=34, bold=True, halign='center', size_hint_y=None, height=100)
-        main_layout.add_widget(self.lbl_zenith_info)
+
+        root = ScrollView(size_hint=(1, 1), bar_width=dp(2), bar_color=(1, 1, 1, 0.15))
+        page = BoxLayout(orientation='vertical', padding=[dp(16), dp(18), dp(16), dp(24)], spacing=dp(12), size_hint_y=None)
+        page.bind(minimum_height=page.setter('height'))
+
+        header = BoxLayout(orientation='vertical', size_hint_y=None, spacing=dp(2))
+        header.bind(minimum_height=header.setter('height'))
+        header.add_widget(LeftLabel(text='ShadowCalc', font_size=sp(28), bold=True, color=TEXT, height=dp(36)))
+        header.add_widget(LeftLabel(text='Высота Солнца над плоской Землёй', font_size=sp(13), color=MUTED, height=dp(20)))
+        page.add_widget(header)
+
+        zen = Card()
+        zen.add_widget(SectionTitle(text='ЗЕНИТ СОЛНЦА'))
+        self.lbl_zenith_info = WrapLabel(text='Определение зенита...', font_size=sp(17), bold=True, color=TEXT)
+        zen.add_widget(self.lbl_zenith_info)
+        page.add_widget(zen)
         Clock.schedule_once(lambda dt: self.update_zenith(), 0.1)
-        btn_container = BoxLayout(orientation='vertical', size_hint_y=None, height=180, padding=5)
-        self.calc_btn = RoundYellowButton(text='РАСЧЁТ', font_size=42, bold=True, color=(0,0,0,1), halign='center')
+
+        res = Card()
+        res.add_widget(SectionTitle(text='РЕЗУЛЬТАТ'))
+        anchor = AnchorLayout(anchor_x='center', anchor_y='center', size_hint_y=None, height=dp(150))
+        self.calc_btn = RoundYellowButton(text='РАСЧЁТ')
         self.calc_btn.bind(on_press=self.on_calc)
-        btn_container.add_widget(self.calc_btn)
-        main_layout.add_widget(btn_container)
-        self.txt_result = Label(text='Расстояние (D): Вычисление...\nВысота (H): Ожидание тени', font_size=36, bold=True, halign='center', size_hint_y=None, height=110)
-        main_layout.add_widget(self.txt_result)
-        main_layout.add_widget(Label(text='== ДАННЫЕ ИЗМЕРЯЛЬЩИКА ==', font_size=36, bold=True, color=(0.2,0.6,1,1), size_hint_y=None, height=45))
-        self.lbl_loc = Label(text='GPS: Поиск...', font_size=32, bold=True, color=(0.2,1,0.2,1), halign='center', size_hint_y=None, height=100)
-        main_layout.add_widget(self.lbl_loc)
-        self.city_input = TextInput(hint_text='Город (начните вводить название)', multiline=False, font_size=28, size_hint_y=None, height=70)
+        anchor.add_widget(self.calc_btn)
+        res.add_widget(anchor)
+        self.txt_result = WrapLabel(text='Расстояние (D): —\nВысота (H): ожидание тени', font_size=sp(16), bold=True, color=TEXT)
+        res.add_widget(self.txt_result)
+        page.add_widget(res)
+
+        data = Card()
+        data.add_widget(SectionTitle(text='ДАННЫЕ ИЗМЕРИТЕЛЯ'))
+        self.lbl_loc = WrapLabel(text='GPS: поиск...', font_size=sp(15), bold=True, color=GREEN)
+        data.add_widget(self.lbl_loc)
+
+        self.city_input = RoundedInput(hint_text='Город — начните вводить название')
         self.city_input.bind(text=self.on_city_input)
-        main_layout.add_widget(self.city_input)
-        self.sugg_box = BoxLayout(orientation='vertical', spacing=4, size_hint_y=None, height=0)
-        main_layout.add_widget(self.sugg_box)
-        self.lbl_city_hint = Label(text='Загрузка базы городов...', font_size=24, color=(0.8,0.8,0.8,1), size_hint_y=None, height=32)
-        main_layout.add_widget(self.lbl_city_hint)
-        self.btn_manual = Button(text='Ввести координаты вручную', font_size=28, bold=True, background_color=(0.3,0.3,0.3,1), color=(1,1,1,1), size_hint_y=None, height=60)
+        data.add_widget(self.city_input)
+
+        self.sugg_box = BoxLayout(orientation='vertical', spacing=dp(6), size_hint_y=None, height=0)
+        data.add_widget(self.sugg_box)
+
+        self.lbl_city_hint = LeftLabel(text='Загрузка базы городов...', font_size=sp(12), color=MUTED, height=dp(18))
+        data.add_widget(self.lbl_city_hint)
+
+        row = BoxLayout(orientation='horizontal', spacing=dp(8), size_hint_y=None, height=dp(46))
+        self.btn_manual = RoundedButton(text='Координаты вручную', bg=CARD2, fg=TEXT, font_size=sp(14))
         self.btn_manual.bind(on_press=self.toggle_manual)
-        main_layout.add_widget(self.btn_manual)
-        self.btn_retry = Button(text='Повторить поиск GPS', font_size=28, bold=True, background_color=(0,0.4,0.6,1), color=(1,1,1,1), size_hint_y=None, height=55)
+        self.btn_retry = RoundedButton(text='Повторить GPS', bg=(0.10, 0.30, 0.48, 1), fg=TEXT, font_size=sp(14))
         self.btn_retry.bind(on_press=lambda x: self.retry_gps())
-        main_layout.add_widget(self.btn_retry)
-        self.manual_box = BoxLayout(orientation='horizontal', spacing=10, size_hint_y=None, height=70)
-        self.manual_lat = TextInput(text='', hint_text='Широта', multiline=False, font_size=28, input_filter='float', size_hint_x=0.5)
-        self.manual_lon = TextInput(text='', hint_text='Долгота', multiline=False, font_size=28, input_filter='float', size_hint_x=0.5)
-        self.btn_apply = Button(text='Применить', font_size=24, bold=True, size_hint_x=0.3, background_color=(0,0.5,0,1), color=(1,1,1,1))
+        row.add_widget(self.btn_manual)
+        row.add_widget(self.btn_retry)
+        data.add_widget(row)
+
+        self.manual_box = BoxLayout(orientation='vertical', spacing=dp(8), size_hint_y=None, height=0, opacity=0, disabled=True)
+        mrow = BoxLayout(orientation='horizontal', spacing=dp(8), size_hint_y=None, height=dp(52))
+        self.manual_lat = RoundedInput(hint_text='Широта', input_filter='float')
+        self.manual_lon = RoundedInput(hint_text='Долгота', input_filter='float')
+        mrow.add_widget(self.manual_lat)
+        mrow.add_widget(self.manual_lon)
+        self.btn_apply = RoundedButton(text='Применить координаты', bg=(0.10, 0.42, 0.22, 1), fg=TEXT, font_size=sp(14))
         self.btn_apply.bind(on_press=self.apply_manual)
-        self.manual_box.add_widget(self.manual_lat)
-        self.manual_box.add_widget(self.manual_lon)
+        self.manual_box.add_widget(mrow)
         self.manual_box.add_widget(self.btn_apply)
-        self.manual_box.opacity = 0
-        self.manual_box.disabled = True
-        main_layout.add_widget(self.manual_box)
-        pole = BoxLayout(orientation='horizontal', spacing=15, size_hint_y=None, height=75)
-        self.btn_std = ToggleButton(text='Стандарт (1 м)', state='down', group='pole', font_size=30, bold=True)
-        self.btn_custom = ToggleButton(text='Свой шест', state='normal', group='pole', font_size=30, bold=True)
+        data.add_widget(self.manual_box)
+
+        pole = BoxLayout(orientation='horizontal', spacing=dp(8), size_hint_y=None, height=dp(46))
+        self.btn_std = SegToggle(text='Шест 1 м', state='down', group='pole')
+        self.btn_custom = SegToggle(text='Свой шест', state='normal', group='pole')
         self.btn_std.bind(on_press=self.toggle_pole)
         self.btn_custom.bind(on_press=self.toggle_pole)
         pole.add_widget(self.btn_std)
         pole.add_widget(self.btn_custom)
-        main_layout.add_widget(pole)
-        self.h_input = TextInput(text='1.0', multiline=False, disabled=True, font_size=42, input_filter='float', size_hint_y=None, height=85)
-        main_layout.add_widget(self.h_input)
-        main_layout.add_widget(Label(text='Впиши длину тени от шеста:', font_size=36, bold=True, size_hint_y=None, height=45))
-        self.l_input = TextInput(text='', multiline=False, font_size=42, input_filter='float', size_hint_y=None, height=85)
-        main_layout.add_widget(self.l_input)
-        root.add_widget(main_layout)
+        data.add_widget(pole)
+
+        self.h_input = RoundedInput(text='1.0', disabled=True, font_size=sp(20), input_filter='float', hint_text='Высота шеста, м')
+        data.add_widget(self.h_input)
+
+        data.add_widget(LeftLabel(text='Длина тени, м', font_size=sp(13), color=MUTED, height=dp(18)))
+        self.l_input = RoundedInput(hint_text='например 1.23', font_size=sp(22), input_filter='float')
+        data.add_widget(self.l_input)
+        page.add_widget(data)
+
+        root.add_widget(page)
         Clock.schedule_once(lambda dt: self.start_gps(), 0.5)
         Clock.schedule_once(lambda dt: self.load_cities(), 0.2)
         return root
@@ -278,11 +475,12 @@ class ShadowCalcApp(App):
         self.sugg_box.clear_widgets()
         for i in indexes:
             c = self.cities[i]
-            btn = Button(text='%s (%s) — %s' % (c[0], c[1], self.country_name(c[2])), font_size=26, bold=True,
-                         size_hint_y=None, height=58, background_color=(0.15, 0.35, 0.55, 1), color=(1, 1, 1, 1))
+            btn = RoundedButton(text='%s (%s) — %s' % (c[0], c[1], self.country_name(c[2])),
+                                bg=(0.12, 0.18, 0.28, 1), fg=TEXT, font_size=sp(13), bold=False,
+                                height=dp(44))
             btn.bind(on_press=lambda inst, c=c: self.select_city(c))
             self.sugg_box.add_widget(btn)
-        self.sugg_box.height = 62 * len(indexes)
+        self.sugg_box.height = dp(50) * len(indexes)
 
     def select_city(self, c):
         self.my_lat, self.my_lon = c[3], c[4]
@@ -319,11 +517,13 @@ class ShadowCalcApp(App):
         if self.manual_box.opacity == 0:
             self.manual_box.opacity = 1
             self.manual_box.disabled = False
+            self.manual_box.height = dp(106)
             self.manual_lat.text = str(self.my_lat)
             self.manual_lon.text = str(self.my_lon)
         else:
             self.manual_box.opacity = 0
             self.manual_box.disabled = True
+            self.manual_box.height = 0
 
     def apply_manual(self, inst):
         try:
