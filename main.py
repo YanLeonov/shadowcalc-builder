@@ -223,9 +223,10 @@ class ScreenFrame(Widget):
 class LongShadowTitle(Widget):
     """Заголовок ShadowCalc с длинной светлой тенью позади букв."""
 
-    LAYERS = 26
-    STEP = dp(1.8)
-    SHADOW_COLOR = (0.72, 0.93, 1.0, 0.12)
+    LAYERS = 50
+    STEP_X = dp(0.8)
+    STEP_Y = dp(0.48)
+    SHADOW_COLOR = (0.72, 0.93, 1.0, 0.08)
 
     def __init__(self, **kwargs):
         kwargs.setdefault('size_hint_y', None)
@@ -234,7 +235,7 @@ class LongShadowTitle(Widget):
         self._copies = []
         for i in range(self.LAYERS, 0, -1):
             lbl = Label(
-                text='ShadowCalc', markup=False, bold=True, font_size=sp(28),
+                text='Shadow', markup=False, bold=True, font_size=sp(28),
                 color=self.SHADOW_COLOR, halign='left', valign='middle',
                 size_hint=(None, None),
             )
@@ -256,7 +257,7 @@ class LongShadowTitle(Widget):
         for i, lbl in self._copies:
             lbl.text_size = (w, h)
             lbl.size = (w, h)
-            lbl.pos = (self.x + i * self.STEP, self.y - i * self.STEP)
+            lbl.pos = (self.x + i * self.STEP_X, self.y + i * self.STEP_Y)
         self._main.text_size = (w, h)
         self._main.size = (w, h)
         self._main.pos = self.pos
