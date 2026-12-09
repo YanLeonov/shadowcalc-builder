@@ -7,7 +7,7 @@
 APK доступен в разделе **Releases** этого репозитория:
 https://github.com/YanLeonov/shadowcalc-builder/releases
 
-Файл: `shadowcalc10-0.1.10-arm64-v8a-debug.apk` (для современных Android 64-bit).
+Файл: `shadowcalc13-0.1.13-arm64-v8a-debug.apk` (для современных Android 64-bit).
 
 ## Как пользоваться
 

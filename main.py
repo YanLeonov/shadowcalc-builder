@@ -437,7 +437,8 @@ class ShadowCalcApp(App):
         pole.add_widget(self.btn_custom)
         data.add_widget(pole)
 
-        self.h_input = RoundedInput(text='1.0', disabled=True, font_size=sp(20), input_filter='float', hint_text='Высота шеста, м')
+        data.add_widget(LeftLabel(text='Высота шеста, м', font_size=sp(13), color=MUTED, height=dp(18)))
+        self.h_input = RoundedInput(text='1.0', disabled=True, font_size=sp(20), input_filter='float', hint_text='например 1.5')
         data.add_widget(self.h_input)
 
         data.add_widget(LeftLabel(text='Длина тени, м', font_size=sp(13), color=MUTED, height=dp(18)))
