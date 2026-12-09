@@ -14,6 +14,8 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.scrollview import ScrollView
+from kivy.uix.widget import Widget
+from kivy.uix.floatlayout import FloatLayout
 from kivy.graphics import Color, Ellipse, RoundedRectangle, Line
 from kivy.graphics.instructions import InstructionGroup
 from kivy.metrics import dp, sp
@@ -149,6 +151,7 @@ CARD2 = (0.118, 0.137, 0.169, 1)
 CARD_ZENITH = (0.067, 0.096, 0.153, 1)
 CARD_RESULT = (0.141, 0.114, 0.045, 1)
 CARD_DATA = (0.059, 0.110, 0.082, 1)
+FRAME = (0.0, 0.812, 1.0, 1)
 ACCENT = (1.0, 0.84, 0.04, 1)
 TEXT = (0.95, 0.96, 0.98, 1)
 MUTED = (0.55, 0.60, 0.68, 1)
@@ -193,6 +196,28 @@ class SectionTitle(LeftLabel):
         kwargs.setdefault('color', MUTED)
         kwargs.setdefault('height', dp(18))
         super().__init__(**kwargs)
+
+
+class ScreenFrame(Widget):
+    """Тонкая ярко-голубая рамка по краю окна приложения."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault('size_hint', (1, 1))
+        super().__init__(**kwargs)
+        with self.canvas:
+            Color(*FRAME)
+            self._line = Line(width=dp(1.5))
+        self.bind(pos=self._redraw, size=self._redraw)
+        self._redraw()
+
+    def _redraw(self, *args):
+        w = dp(1.5)
+        self._line.rectangle = (
+            self.x + w / 2.0,
+            self.y + w / 2.0,
+            max(0, self.width - w),
+            max(0, self.height - w),
+        )
 
 
 class Card(BoxLayout):
@@ -368,7 +393,8 @@ class ShadowCalcApp(App):
             try: request_permissions([Permission.ACCESS_FINE_LOCATION, Permission.ACCESS_COARSE_LOCATION])
             except: pass
 
-        root = ScrollView(size_hint=(1, 1), bar_width=dp(2), bar_color=(1, 1, 1, 0.15))
+        root = FloatLayout(size_hint=(1, 1))
+        scroll = ScrollView(size_hint=(1, 1), bar_width=dp(2), bar_color=(1, 1, 1, 0.15))
         page = BoxLayout(orientation='vertical', padding=[dp(16), dp(18), dp(16), dp(24)], spacing=dp(12), size_hint_y=None)
         page.bind(minimum_height=page.setter('height'))
 
@@ -450,7 +476,10 @@ class ShadowCalcApp(App):
         data.add_widget(self.l_input)
         page.add_widget(data)
 
-        root.add_widget(page)
+        scroll.add_widget(page)
+
+        root.add_widget(scroll)
+        root.add_widget(ScreenFrame())
         Clock.schedule_once(lambda dt: self.start_gps(), 0.5)
         Clock.schedule_once(lambda dt: self.load_cities(), 0.2)
         return root
