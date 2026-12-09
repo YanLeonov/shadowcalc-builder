@@ -146,6 +146,9 @@ def get_region_name(lat, lon):
 BG = (0.047, 0.055, 0.071, 1)
 CARD = (0.086, 0.102, 0.125, 1)
 CARD2 = (0.118, 0.137, 0.169, 1)
+CARD_ZENITH = (0.067, 0.096, 0.153, 1)
+CARD_RESULT = (0.141, 0.114, 0.045, 1)
+CARD_DATA = (0.059, 0.110, 0.082, 1)
 ACCENT = (1.0, 0.84, 0.04, 1)
 TEXT = (0.95, 0.96, 0.98, 1)
 MUTED = (0.55, 0.60, 0.68, 1)
@@ -193,7 +196,8 @@ class SectionTitle(LeftLabel):
 
 
 class Card(BoxLayout):
-    def __init__(self, **kwargs):
+    def __init__(self, bg=CARD, **kwargs):
+        self._bg = bg
         kwargs.setdefault('orientation', 'vertical')
         kwargs.setdefault('padding', dp(14))
         kwargs.setdefault('spacing', dp(10))
@@ -209,7 +213,7 @@ class Card(BoxLayout):
     def _redraw(self, *args):
         self.canvas.before.clear()
         with self.canvas.before:
-            Color(*CARD)
+            Color(*self._bg)
             RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(16)])
 
 
@@ -370,18 +374,18 @@ class ShadowCalcApp(App):
 
         header = BoxLayout(orientation='vertical', size_hint_y=None, spacing=dp(2))
         header.bind(minimum_height=header.setter('height'))
-        header.add_widget(LeftLabel(text='ShadowCalc', font_size=sp(28), bold=True, color=TEXT, height=dp(36)))
+        header.add_widget(LeftLabel(text='[color=eff3fa]Shadow[/color][color=ffd60a]Calc[/color]', markup=True, font_size=sp(28), bold=True, height=dp(36)))
         header.add_widget(LeftLabel(text='Высота Солнца над плоской Землёй', font_size=sp(13), color=MUTED, height=dp(20)))
         page.add_widget(header)
 
-        zen = Card()
+        zen = Card(bg=CARD_ZENITH)
         zen.add_widget(SectionTitle(text='ЗЕНИТ СОЛНЦА'))
         self.lbl_zenith_info = WrapLabel(text='Определение зенита...', font_size=sp(17), bold=True, color=TEXT)
         zen.add_widget(self.lbl_zenith_info)
         page.add_widget(zen)
         Clock.schedule_once(lambda dt: self.update_zenith(), 0.1)
 
-        res = Card()
+        res = Card(bg=CARD_RESULT)
         res.add_widget(SectionTitle(text='РЕЗУЛЬТАТ'))
         anchor = AnchorLayout(anchor_x='center', anchor_y='center', size_hint_y=None, height=dp(150))
         self.calc_btn = RoundYellowButton(text='РАСЧЁТ')
@@ -392,7 +396,7 @@ class ShadowCalcApp(App):
         res.add_widget(self.txt_result)
         page.add_widget(res)
 
-        data = Card()
+        data = Card(bg=CARD_DATA)
         data.add_widget(SectionTitle(text='ДАННЫЕ ИЗМЕРИТЕЛЯ'))
         self.lbl_loc = WrapLabel(text='GPS: поиск...', font_size=sp(15), bold=True, color=GREEN)
         data.add_widget(self.lbl_loc)
