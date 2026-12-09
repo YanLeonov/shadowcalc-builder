@@ -220,6 +220,48 @@ class ScreenFrame(Widget):
         )
 
 
+class LongShadowTitle(Widget):
+    """Заголовок ShadowCalc с длинной светлой тенью позади букв."""
+
+    LAYERS = 26
+    STEP = dp(1.8)
+    SHADOW_COLOR = (0.72, 0.93, 1.0, 0.12)
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault('size_hint_y', None)
+        kwargs.setdefault('height', dp(44))
+        super().__init__(**kwargs)
+        self._copies = []
+        for i in range(self.LAYERS, 0, -1):
+            lbl = Label(
+                text='ShadowCalc', markup=False, bold=True, font_size=sp(28),
+                color=self.SHADOW_COLOR, halign='left', valign='middle',
+                size_hint=(None, None),
+            )
+            self._copies.append((i, lbl))
+            self.add_widget(lbl)
+        self._main = Label(
+            text='[color=eff3fa]Shadow[/color][color=ffd60a]Calc[/color]',
+            markup=True, bold=True, font_size=sp(28),
+            halign='left', valign='middle', size_hint=(None, None),
+        )
+        self.add_widget(self._main)
+        self.bind(pos=self._layout, size=self._layout)
+        self._layout()
+
+    def _layout(self, *args):
+        if self.width <= 0:
+            return
+        w, h = self.width, self.height
+        for i, lbl in self._copies:
+            lbl.text_size = (w, h)
+            lbl.size = (w, h)
+            lbl.pos = (self.x + i * self.STEP, self.y - i * self.STEP)
+        self._main.text_size = (w, h)
+        self._main.size = (w, h)
+        self._main.pos = self.pos
+
+
 class Card(BoxLayout):
     def __init__(self, bg=CARD, **kwargs):
         self._bg = bg
@@ -400,7 +442,7 @@ class ShadowCalcApp(App):
 
         header = BoxLayout(orientation='vertical', size_hint_y=None, spacing=dp(2))
         header.bind(minimum_height=header.setter('height'))
-        header.add_widget(LeftLabel(text='[color=eff3fa]Shadow[/color][color=ffd60a]Calc[/color]', markup=True, font_size=sp(28), bold=True, height=dp(36)))
+        header.add_widget(LongShadowTitle())
         header.add_widget(LeftLabel(text='Высота Солнца над плоской Землёй', font_size=sp(13), color=MUTED, height=dp(20)))
         page.add_widget(header)
 
