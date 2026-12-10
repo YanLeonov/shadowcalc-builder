@@ -788,14 +788,12 @@ class ShadowCalcApp(App):
             try:
                 from jnius import autoclass
                 PythonActivity = autoclass('org.kivy.android.PythonActivity')
-                pm = PythonActivity.mActivity.getPackageManager()
-                pm.getPackageInfo(self.ROLLBACK_PACKAGE, 0)
-                intent = pm.getLaunchIntentForPackage(self.ROLLBACK_PACKAGE)
-                if intent is not None:
-                    Intent = autoclass('android.content.Intent')
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    PythonActivity.mActivity.startActivity(intent)
-                    return
+                Intent = autoclass('android.content.Intent')
+                intent = Intent()
+                intent.setClassName(self.ROLLBACK_PACKAGE, 'org.kivy.android.PythonActivity')
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                PythonActivity.mActivity.startActivity(intent)
+                return
             except Exception:
                 pass
         self._open_url(self.ROLLBACK_URL)
