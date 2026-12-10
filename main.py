@@ -2,9 +2,12 @@ import os
 import json
 import math
 import logging
+import re
 import sys
 import threading
+import time
 import traceback
+import urllib.request
 import webbrowser
 from datetime import datetime
 from kivy.app import App
@@ -452,6 +455,9 @@ class ShadowCalcApp(App):
         self.cities = []
         self.city_keys = []
         self.countries = {}
+        self._update_busy = False
+        self._pending_apk_uri = None
+        self._pending_apk_version = ''
         if platform == 'android':
             try: request_permissions([Permission.ACCESS_FINE_LOCATION, Permission.ACCESS_COARSE_LOCATION])
             except: pass
@@ -481,7 +487,7 @@ class ShadowCalcApp(App):
         self.calc_btn.bind(on_press=self.on_calc)
         anchor.add_widget(self.calc_btn)
         res.add_widget(anchor)
-        self.txt_result = WrapLabel(text='Расстояние (D): —\nВысота (H): ожидание тени', font_size=sp(16), bold=True, color=TEXT)
+        self.txt_result = WrapLabel(text='Расстояние до места - зенита солнца (D): —\nВысота (H): ожидание тени', markup=True, font_size=sp(16), bold=True, color=TEXT)
         res.add_widget(self.txt_result)
         page.add_widget(res)
 
@@ -544,6 +550,8 @@ class ShadowCalcApp(App):
         self.btn_update = RoundedButton(text='Проверить обновление', bg=(0.20, 0.55, 0.85, 1), fg=(1, 1, 1, 1), font_size=sp(15))
         self.btn_update.bind(on_press=self.open_update)
         upd.add_widget(self.btn_update)
+        self.lbl_update_status = WrapLabel(text='Обновление скачивается и устанавливается автоматически', font_size=sp(12), color=MUTED)
+        upd.add_widget(self.lbl_update_status)
         self.btn_rollback = RoundedButton(text='Откатить на 0.1.17', bg=(0.30, 0.22, 0.10, 1), fg=TEXT, font_size=sp(14))
         self.btn_rollback.bind(on_press=self.open_rollback)
         upd.add_widget(self.btn_rollback)
@@ -751,6 +759,8 @@ class ShadowCalcApp(App):
 
     ROLLBACK_PACKAGE = 'org.test.shadowcalc17'
     ROLLBACK_URL = 'https://github.com/YanLeonov/shadowcalc-builder/releases/download/archive/shadowcalc17-0.1.17-arm64-v8a-debug.apk'
+    UPDATE_API = 'https://api.github.com/repos/YanLeonov/shadowcalc-builder/releases/latest'
+    UPDATE_PAGE = 'https://github.com/YanLeonov/shadowcalc-builder/releases/latest'
 
     def app_version(self):
         try:
@@ -762,7 +772,7 @@ class ShadowCalcApp(App):
                 return str(info.versionName)
         except Exception:
             pass
-        return '0.1.18'
+        return '0.1.19'
 
     def _open_url(self, url):
         try:
@@ -779,8 +789,205 @@ class ShadowCalcApp(App):
         except Exception:
             self.lbl_city_hint.text = 'Не удалось открыть ссылку: %s' % url
 
+    def _update_status(self, text):
+        Clock.schedule_once(lambda dt: setattr(self.lbl_update_status, 'text', text), 0)
+
+    def _set_update_button(self, text, disabled=False):
+        def apply(dt):
+            self.btn_update.text = text
+            self.btn_update.disabled = disabled
+        Clock.schedule_once(apply, 0)
+
+    @staticmethod
+    def _version_key(text):
+        parts = [int(p) for p in re.findall(r'\d+', str(text))[:3]]
+        while len(parts) < 3:
+            parts.append(0)
+        return tuple(parts)
+
+    def _fetch_latest_release(self):
+        req = urllib.request.Request(self.UPDATE_API, headers={
+            'User-Agent': 'ShadowCalc',
+            'Accept': 'application/vnd.github+json',
+        })
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            return json.loads(resp.read().decode('utf-8'))
+
+    @staticmethod
+    def _pick_apk(data):
+        best = ('', '')
+        for asset in data.get('assets') or []:
+            name = asset.get('name') or ''
+            if not name.lower().endswith('.apk'):
+                continue
+            match = re.search(r'(\d+\.\d+\.\d+)', name)
+            version = match.group(1) if match else ''
+            url = asset.get('browser_download_url') or ''
+            if not url:
+                continue
+            if not best[1] or ShadowCalcApp._version_key(version) > ShadowCalcApp._version_key(best[0]):
+                best = (version, url)
+        return best
+
+    def _can_install(self):
+        try:
+            from jnius import autoclass
+            BuildVersion = autoclass('android.os.Build$VERSION')
+            if int(BuildVersion.SDK_INT) < 26:
+                return True
+            activity = autoclass('org.kivy.android.PythonActivity').mActivity
+            return bool(activity.getPackageManager().canRequestPackageInstalls())
+        except Exception:
+            return True
+
+    def _open_install_settings(self):
+        try:
+            from jnius import autoclass
+            activity = autoclass('org.kivy.android.PythonActivity').mActivity
+            Intent = autoclass('android.content.Intent')
+            Settings = autoclass('android.provider.Settings')
+            Uri = autoclass('android.net.Uri')
+            intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+            intent.setData(Uri.parse('package:' + activity.getPackageName()))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            activity.startActivity(intent)
+        except Exception:
+            pass
+
+    def _enqueue_apk(self, url, version):
+        from jnius import autoclass
+        activity = autoclass('org.kivy.android.PythonActivity').mActivity
+        Context = autoclass('android.content.Context')
+        DownloadManager = autoclass('android.app.DownloadManager')
+        Request = autoclass('android.app.DownloadManager$Request')
+        Uri = autoclass('android.net.Uri')
+        Environment = autoclass('android.os.Environment')
+        dm = activity.getSystemService(Context.DOWNLOAD_SERVICE)
+        filename = 'shadowcalc-%s.apk' % version
+        dest_dir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        if dest_dir is not None:
+            File = autoclass('java.io.File')
+            old = File(dest_dir, filename)
+            if old.exists():
+                old.delete()
+        request = Request(Uri.parse(url))
+        request.setTitle('ShadowCalc %s' % version)
+        request.setDescription('Загрузка обновления ShadowCalc')
+        request.setMimeType('application/vnd.android.package-archive')
+        request.setNotificationVisibility(Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        request.setAllowedOverMetered(True)
+        request.setAllowedOverRoaming(False)
+        request.setDestinationInExternalFilesDir(activity, Environment.DIRECTORY_DOWNLOADS, filename)
+        return dm.enqueue(request)
+
+    def _wait_download(self, download_id):
+        from jnius import autoclass
+        activity = autoclass('org.kivy.android.PythonActivity').mActivity
+        Context = autoclass('android.content.Context')
+        DownloadManager = autoclass('android.app.DownloadManager')
+        Query = autoclass('android.app.DownloadManager$Query')
+        dm = activity.getSystemService(Context.DOWNLOAD_SERVICE)
+        deadline = time.time() + 900
+        last_text = ''
+        while time.time() < deadline:
+            cursor = dm.query(Query().setFilterById(download_id))
+            try:
+                if cursor is None or not cursor.moveToFirst():
+                    return None
+                status = int(cursor.getInt(cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)))
+                if status == DownloadManager.STATUS_SUCCESSFUL:
+                    return dm.getUriForDownloadedFile(download_id)
+                if status == DownloadManager.STATUS_FAILED:
+                    reason = int(cursor.getInt(cursor.getColumnIndex(DownloadManager.COLUMN_REASON)))
+                    logging.error('update download failed, reason=%s', reason)
+                    return None
+                done = int(cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)))
+                total = int(cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_TOTAL)))
+                text = 'Скачиваю... %d%%' % (done * 100 // total if total > 0 else 0)
+                if text != last_text:
+                    last_text = text
+                    self._update_status(text)
+            finally:
+                if cursor is not None:
+                    cursor.close()
+            time.sleep(1)
+        return None
+
+    def _start_installer(self, uri):
+        from jnius import autoclass
+        activity = autoclass('org.kivy.android.PythonActivity').mActivity
+        Intent = autoclass('android.content.Intent')
+        intent = Intent(Intent.ACTION_VIEW)
+        intent.setDataAndType(uri, 'application/vnd.android.package-archive')
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        activity.startActivity(intent)
+
+    def _launch_installer(self):
+        version = self._pending_apk_version
+        if not self._can_install():
+            self._update_status('Разрешите установку из ShadowCalc, потом нажмите «Установить %s»' % version)
+            self._set_update_button('Установить %s' % version, False)
+            self._open_install_settings()
+            self._update_busy = False
+            return
+        try:
+            self._start_installer(self._pending_apk_uri)
+            self._update_status('Запускаю установщик %s' % version)
+            self._set_update_button('Установить %s' % version, False)
+        except Exception as exc:
+            logging.exception('installer start failed')
+            self._update_status('Не удалось открыть установщик: %s' % exc)
+            self._set_update_button('Установить %s' % version, False)
+        self._update_busy = False
+
+    def _update_worker(self):
+        try:
+            data = self._fetch_latest_release()
+            version, url = self._pick_apk(data)
+            current = self.app_version()
+            if not url:
+                self._update_status('В последнем релизе не найден APK')
+                self._set_update_button('Проверить обновление', False)
+                return
+            if version and self._version_key(version) <= self._version_key(current):
+                self._update_status('У вас последняя версия: %s' % current)
+                self._set_update_button('Проверить обновление', False)
+                return
+            self._update_status('Скачиваю ShadowCalc %s...' % version)
+            download_id = self._enqueue_apk(url, version)
+            uri = self._wait_download(download_id)
+            if uri is None:
+                self._update_status('Не удалось скачать обновление')
+                self._set_update_button('Проверить обновление', False)
+                return
+            self._pending_apk_uri = uri
+            self._pending_apk_version = version
+            self._launch_installer()
+        except Exception as exc:
+            logging.exception('update failed')
+            self._update_status('Ошибка обновления: %s' % exc)
+            self._set_update_button('Проверить обновление', False)
+        finally:
+            self._update_busy = False
+
     def open_update(self, inst):
-        self._open_url('https://github.com/YanLeonov/shadowcalc-builder/releases/latest')
+        """Проверить обновление: скачать APK и открыть системный установщик."""
+        if platform != 'android':
+            self._open_url(self.UPDATE_PAGE)
+            return
+        if self._pending_apk_uri is not None:
+            if self._update_busy:
+                return
+            self._update_busy = True
+            self._launch_installer()
+            return
+        if self._update_busy:
+            return
+        self._update_busy = True
+        self._set_update_button('Проверка...', True)
+        self._update_status('Проверяю новую версию...')
+        threading.Thread(target=self._update_worker, daemon=True).start()
 
     def open_rollback(self, inst):
         """Откат: открыть установленную 0.1.17 или скачать её APK."""
@@ -805,11 +1012,11 @@ class ShadowCalcApp(App):
             h = float(self.h_input.text or 0)
             L = float(self.l_input.text or 0)
             if h<=0 or L<=0:
-                self.txt_result.text = f'Расстояние (D): {D:.1f} км\nВведите тень и нажмите РАСЧЁТ'
+                self.txt_result.text = f'Расстояние до места - зенита солнца (D): {D:.1f} км\nПосле замера тени впиши её ниже потом жми [color=ffd60a]РАСЧЁТ[/color]'
                 return
             H = D*h/L
             self.calc_btn.text = f'{H:.0f}\nкм'
-            self.txt_result.text = f'Расстояние (D): {D:.1f} км\nВысота Солнца (H): {H:.1f} км'
+            self.txt_result.text = f'Расстояние до места - зенита солнца (D): {D:.1f} км\nВысота Солнца (H): {H:.1f} км'
         except:
             self.txt_result.text = 'Ошибка расчёта'
 

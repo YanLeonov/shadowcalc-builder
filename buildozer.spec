@@ -1,14 +1,14 @@
 [app]
 title = ShadowCalc
-package.name = shadowcalc18
+package.name = shadowcalc19
 package.domain = org.test
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,json
-version = 0.1.18
+version = 0.1.19
 icon.filename = %(source.dir)s/icon.png
 requirements = python3,kivy,pyjnius
 orientation = portrait
-android.permissions = ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION
+android.permissions = ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, INTERNET, REQUEST_INSTALL_PACKAGES
 android.api = 33
 android.minapi = 21
 android.sdk = 35
