@@ -905,7 +905,7 @@ class ShadowCalcApp(App):
                     logging.error('update download failed, reason=%s', reason)
                     return None
                 done = int(cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)))
-                total = int(cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_TOTAL)))
+                total = int(cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)))
                 text = 'Скачиваю... %d%%' % (done * 100 // total if total > 0 else 0)
                 if text != last_text:
                     last_text = text
