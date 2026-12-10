@@ -5,6 +5,7 @@ import logging
 import sys
 import threading
 import traceback
+import webbrowser
 from datetime import datetime
 from kivy.app import App
 from kivy.uix.boxlayout import BoxLayout
@@ -519,6 +520,14 @@ class ShadowCalcApp(App):
         data.add_widget(self.l_input)
         page.add_widget(data)
 
+        upd = Card(bg=CARD2)
+        upd.add_widget(SectionTitle(text='ОБНОВЛЕНИЕ'))
+        self.btn_update = RoundedButton(text='Проверить обновление', bg=(0.20, 0.55, 0.85, 1), fg=(1, 1, 1, 1), font_size=sp(15))
+        self.btn_update.bind(on_press=self.open_update)
+        upd.add_widget(self.btn_update)
+        upd.add_widget(LeftLabel(text='Новые версии и архив — на GitHub', font_size=sp(12), color=MUTED, height=dp(18)))
+        page.add_widget(upd)
+
         scroll.add_widget(page)
 
         root.add_widget(scroll)
@@ -708,6 +717,22 @@ class ShadowCalcApp(App):
     def on_calc(self, inst):
         self.update_zenith()
         self.calc()
+
+    def open_update(self, inst):
+        url = 'https://github.com/YanLeonov/shadowcalc-builder/releases/latest'
+        try:
+            if platform == 'android':
+                from jnius import autoclass
+                Intent = autoclass('android.content.Intent')
+                Uri = autoclass('android.net.Uri')
+                intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                mActivity = autoclass('org.kivy.android.PythonActivity').mActivity
+                mActivity.startActivity(intent)
+            else:
+                webbrowser.open(url)
+        except Exception:
+            self.lbl_city_hint.text = 'Не удалось открыть ссылку: %s' % url
 
     def calc(self):
         try:
