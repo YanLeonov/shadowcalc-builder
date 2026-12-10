@@ -3,6 +3,7 @@ import json
 import math
 import logging
 import re
+import ssl
 import sys
 import threading
 import time
@@ -810,7 +811,9 @@ class ShadowCalcApp(App):
             'User-Agent': 'ShadowCalc',
             'Accept': 'application/vnd.github+json',
         })
-        with urllib.request.urlopen(req, timeout=25) as resp:
+        cafile = os.path.join(BASE_DIR, 'cacert.pem')
+        context = ssl.create_default_context(cafile=cafile) if os.path.exists(cafile) else None
+        with urllib.request.urlopen(req, timeout=25, context=context) as resp:
             return json.loads(resp.read().decode('utf-8'))
 
     @staticmethod
@@ -966,7 +969,7 @@ class ShadowCalcApp(App):
             self._launch_installer()
         except Exception as exc:
             logging.exception('update failed')
-            self._update_status('Ошибка обновления: %s' % exc)
+            self._update_status('Не удалось проверить обновление. Проверьте интернет и повторите.')
             self._set_update_button('Проверить обновление', False)
         finally:
             self._update_busy = False
