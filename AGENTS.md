@@ -31,6 +31,16 @@
 2. Поднять `package.name` (`shadowcalc10` → `shadowcalc11`).
 3. Имя APK и название релиза — с тем же номером.
 
+### Выкладка APK (обязательно, с 2026-12-10)
+
+- Новый APK кладётся в **основной Release** 0.1 (актуальная версия).
+- Прежний APK перемещается в **отдельный Release-архив** rchive (для отката):
+  https://github.com/YanLeonov/shadowcalc-builder/releases/tag/archive
+- В приложении есть кнопка «Проверить обновление» (блок «ОБНОВЛЕНИЕ»):
+  открывает https://github.com/YanLeonov/shadowcalc-builder/releases/latest
+  через Intent на Android / webbrowser на десктопе (метод open_update).
+- Эти шаги выполняет агент, который выкладывает APK.
+
 ## Роли и ветки (2026-12-09)
 
 - **Агент A** (Win11, OpenCode): ветка `design/m12` — новый дизайн под Samsung M-12.
