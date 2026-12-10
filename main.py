@@ -190,6 +190,25 @@ class WrapLabel(Label):
         self.height = max(dp(20), self.texture_size[1] + dp(4))
 
 
+class FixedWrapLabel(Label):
+    """Многострочный текст с постоянной высотой: блок не прыгает при смене текста."""
+
+    def __init__(self, fixed_height=None, **kwargs):
+        kwargs.setdefault('halign', 'left')
+        kwargs.setdefault('valign', 'middle')
+        kwargs.setdefault('size_hint_y', None)
+        self._fixed_height = fixed_height if fixed_height is not None else dp(42)
+        super().__init__(**kwargs)
+        self.bind(width=self._sync_layout)
+        self._sync_layout()
+
+    def _sync_layout(self, *args):
+        if self.width <= 0:
+            return
+        self.text_size = (self.width, None)
+        self.height = self._fixed_height
+
+
 class SectionTitle(LeftLabel):
     def __init__(self, **kwargs):
         kwargs.setdefault('font_size', sp(12))
@@ -468,7 +487,7 @@ class ShadowCalcApp(App):
 
         data = Card(bg=CARD_DATA)
         data.add_widget(SectionTitle(text='ДАННЫЕ ИЗМЕРИТЕЛЯ'))
-        self.lbl_loc = WrapLabel(text='GPS: поиск...', font_size=sp(15), bold=True, color=GREEN)
+        self.lbl_loc = FixedWrapLabel(text='GPS: ожидание сигнала', font_size=sp(15), bold=True, color=GREEN, fixed_height=dp(42))
         data.add_widget(self.lbl_loc)
 
         self.city_input = RoundedInput(hint_text='Город — начните вводить название')
@@ -482,9 +501,9 @@ class ShadowCalcApp(App):
         data.add_widget(self.lbl_city_hint)
 
         row = BoxLayout(orientation='horizontal', spacing=dp(8), size_hint_y=None, height=dp(46))
-        self.btn_manual = RoundedButton(text='Координаты вручную', bg=CARD2, fg=TEXT, font_size=sp(14))
+        self.btn_manual = RoundedButton(text='Вручную', bg=CARD2, fg=TEXT, font_size=sp(14))
         self.btn_manual.bind(on_press=self.toggle_manual)
-        self.btn_retry = RoundedButton(text='Повторить GPS', bg=(0.10, 0.30, 0.48, 1), fg=TEXT, font_size=sp(14))
+        self.btn_retry = RoundedButton(text='Поиск GPS', bg=(0.10, 0.30, 0.48, 1), fg=TEXT, font_size=sp(14))
         self.btn_retry.bind(on_press=lambda x: self.retry_gps())
         row.add_widget(self.btn_manual)
         row.add_widget(self.btn_retry)
@@ -525,7 +544,10 @@ class ShadowCalcApp(App):
         self.btn_update = RoundedButton(text='Проверить обновление', bg=(0.20, 0.55, 0.85, 1), fg=(1, 1, 1, 1), font_size=sp(15))
         self.btn_update.bind(on_press=self.open_update)
         upd.add_widget(self.btn_update)
-        upd.add_widget(LeftLabel(text='Новые версии и архив — на GitHub', font_size=sp(12), color=MUTED, height=dp(18)))
+        self.btn_rollback = RoundedButton(text='Откатить на 0.1.17', bg=(0.30, 0.22, 0.10, 1), fg=TEXT, font_size=sp(14))
+        self.btn_rollback.bind(on_press=self.open_rollback)
+        upd.add_widget(self.btn_rollback)
+        upd.add_widget(LeftLabel(text='Версия: %s  ·  архив на GitHub' % self.app_version(), font_size=sp(12), color=MUTED, height=dp(18)))
         page.add_widget(upd)
 
         scroll.add_widget(page)
@@ -606,6 +628,7 @@ class ShadowCalcApp(App):
         self.my_lat, self.my_lon = c[3], c[4]
         self.gps_fixed = True
         self.manual_override = True
+        self.btn_retry.text = 'Поиск GPS'
         self.lbl_loc.text = 'Город: %s (%s), %s\n(%.4f°, %.4f°)' % (c[0], c[1], self.country_name(c[2]), c[3], c[4])
         self.lbl_loc.color = (1, 0.8, 0, 1)
         self.city_input.text = ''
@@ -653,6 +676,7 @@ class ShadowCalcApp(App):
                 self.my_lat = lat
                 self.my_lon = lon
                 self.gps_fixed = True
+                self.btn_retry.text = 'Поиск GPS'
                 c = self.nearest_city(lat, lon)
                 if c:
                     self.lbl_loc.text = 'Ввод: %s (%s), %s\n(%.4f°, %.4f°)' % (c[0], c[1], self.country_name(c[2]), lat, lon)
@@ -665,7 +689,9 @@ class ShadowCalcApp(App):
     def start_gps(self):
         if platform!='android' or self.gps_fixed: return
         global _gps_listener, _android_lm
-        self.lbl_loc.text = 'GPS: Поиск...'
+        self.lbl_loc.text = 'GPS: ожидание сигнала'
+        self.lbl_loc.color = GREEN
+        self.btn_retry.text = 'Поиск...'
         try:
             Context = autoclass('android.content.Context')
             Looper = autoclass('android.os.Looper')
@@ -683,10 +709,12 @@ class ShadowCalcApp(App):
         except:
             self.lbl_loc.text = 'GPS: Ошибка'
             self.lbl_loc.color = (1,0.3,0.3,1)
+            self.btn_retry.text = 'Поиск GPS'
 
     def got_fix(self, lat, lon):
         self.my_lat, self.my_lon = lat, lon
         self.gps_fixed = True
+        self.btn_retry.text = 'Поиск GPS'
         c = self.nearest_city(lat, lon)
         if c:
             self.lbl_loc.text = 'GPS: %s (%s), %s\n(%.4f°, %.4f°)' % (c[0], c[1], self.country_name(c[2]), lat, lon)
@@ -698,6 +726,9 @@ class ShadowCalcApp(App):
     def retry_gps(self):
         global _android_lm, _gps_listener
         self.gps_fixed = False
+        self.lbl_loc.text = 'GPS: ожидание сигнала'
+        self.lbl_loc.color = GREEN
+        self.btn_retry.text = 'Поиск...'
         if platform=='android' and _android_lm and _gps_listener:
             try: _android_lm.removeUpdates(_gps_listener)
             except: pass
@@ -718,8 +749,22 @@ class ShadowCalcApp(App):
         self.update_zenith()
         self.calc()
 
-    def open_update(self, inst):
-        url = 'https://github.com/YanLeonov/shadowcalc-builder/releases/latest'
+    ROLLBACK_PACKAGE = 'org.test.shadowcalc17'
+    ROLLBACK_URL = 'https://github.com/YanLeonov/shadowcalc-builder/releases/download/archive/shadowcalc17-0.1.17-arm64-v8a-debug.apk'
+
+    def app_version(self):
+        try:
+            if platform == 'android':
+                from jnius import autoclass
+                PythonActivity = autoclass('org.kivy.android.PythonActivity')
+                pm = PythonActivity.mActivity.getPackageManager()
+                info = pm.getPackageInfo(PythonActivity.mActivity.getPackageName(), 0)
+                return str(info.versionName)
+        except Exception:
+            pass
+        return '0.1.18'
+
+    def _open_url(self, url):
         try:
             if platform == 'android':
                 from jnius import autoclass
@@ -733,6 +778,27 @@ class ShadowCalcApp(App):
                 webbrowser.open(url)
         except Exception:
             self.lbl_city_hint.text = 'Не удалось открыть ссылку: %s' % url
+
+    def open_update(self, inst):
+        self._open_url('https://github.com/YanLeonov/shadowcalc-builder/releases/latest')
+
+    def open_rollback(self, inst):
+        """Откат: открыть установленную 0.1.17 или скачать её APK."""
+        if platform == 'android':
+            try:
+                from jnius import autoclass
+                PythonActivity = autoclass('org.kivy.android.PythonActivity')
+                pm = PythonActivity.mActivity.getPackageManager()
+                pm.getPackageInfo(self.ROLLBACK_PACKAGE, 0)
+                intent = pm.getLaunchIntentForPackage(self.ROLLBACK_PACKAGE)
+                if intent is not None:
+                    Intent = autoclass('android.content.Intent')
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    PythonActivity.mActivity.startActivity(intent)
+                    return
+            except Exception:
+                pass
+        self._open_url(self.ROLLBACK_URL)
 
     def calc(self):
         try:
