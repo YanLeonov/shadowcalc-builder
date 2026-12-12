@@ -510,6 +510,7 @@ class ShadowCalcApp(App):
             except: pass
 
         root = FloatLayout(size_hint=(1, 1))
+        self.root = root
         scroll = ScrollView(size_hint=(1, 1), bar_width=dp(2), bar_color=(1, 1, 1, 0.15))
         page = BoxLayout(orientation='vertical', padding=[dp(16), dp(18), dp(16), dp(24)], spacing=dp(12), size_hint_y=None)
         page.bind(minimum_height=page.setter('height'))
@@ -588,7 +589,7 @@ class ShadowCalcApp(App):
         data.add_widget(self.h_input)
 
         data.add_widget(LeftLabel(text='Длина тени, м', font_size=sp(13), color=MUTED, height=dp(18)))
-        self.l_input = RoundedInput(hint_text='введи длину измеренной тени', font_size=sp(22), input_filter='float')
+        self.l_input = RoundedInput(hint_text='введи длину измеренной тени', font_size=sp(18), input_filter='float')
         data.add_widget(self.l_input)
         page.add_widget(data)
 
@@ -607,47 +608,15 @@ class ShadowCalcApp(App):
 
         help_card = Card(bg=CARD2)
         help_card.add_widget(SectionTitle(text='СПРАВКА'))
-        howto = (
-            'Принцип замера основан на прямых углах на ровной поверхности.\n'
-            'Шест стоит вертикально — он образует прямой угол с землёй. '
-            'Солнечный луч касается вершины шеста и конца его тени, поэтому '
-            'шест, его тень и этот луч образуют прямоугольный треугольник.\n'
-            'По отношению высоты шеста к длине тени вычисляется угол Солнца '
-            'над горизонтом, а по координатам точки, где Солнце сейчас в '
-            'зените, — положение зенита.\n'
-            'Метровый шест: удобно брать ровно 1 метр над поверхностью — '
-            'тогда отношение длины тени к 1 прямо показывает тангенс угла '
-            'Солнца, и считать проще.'
-        )
-        self.expand_how = ExpandableSection('Как это работает', howto)
-        help_card.add_widget(self.expand_how)
-
-        usage = (
-            '1. Включите GPS на телефоне (или выберите город вручную).\n'
-            '2. Дождитесь, когда программа определит ваши координаты.\n'
-            '3. Поставьте метровый шест вертикально на ровную поверхность.\n'
-            '4. Замерьте длину его тени от Солнца (лучше всего около полудня).\n'
-            '5. Впишите длину тени в метрах в поле «Длина тени».\n'
-            '6. Нажмите жёлтую кнопку «РАСЧЁТ».\n'
-            '7. Получите расстояние до зенита и высоту Солнца. Сохраните скрин.'
-        )
-        self.expand_usage = ExpandableSection('Как пользоваться программой', usage)
-        help_card.add_widget(self.expand_usage)
-
-        whatsnew = (
-            '0.1.19 — автоскачивание APK и установка обновления, корневые сертификаты.\n'
-            '0.1.18 — кнопка отката на 0.1.17, статус GPS на кнопке.\n'
-            '0.1.17 — светлая тень у слова Shadow, двуязычные названия городов и регионов.\n'
-            '0.1.16 — длинная светлая тень у заголовка.\n'
-            '0.1.15 — тонкая голубая рамка по краю экрана.\n'
-            '0.1.14 — свой фон у блоков, цветной заголовок.\n'
-            '0.1.13 — подсказка «например 1.5» у высоты шеста.\n'
-            '0.1.12 — исправлен невидимый текст в полях, журналы,\n'
-            '         новая иконка.\n'
-            '0.1.11 — новый тёмный интерфейс под Samsung M-12.'
-        )
-        self.expand_new = ExpandableSection('Что нового', whatsnew)
-        help_card.add_widget(self.expand_new)
+        self.btn_help_how = RoundedButton(text='Как это работает', bg=(0.20, 0.45, 0.65, 1), fg=(1, 1, 1, 1), font_size=sp(14))
+        self.btn_help_how.bind(on_press=lambda x: self.open_help('how'))
+        help_card.add_widget(self.btn_help_how)
+        self.btn_help_usage = RoundedButton(text='Как пользоваться программой', bg=(0.20, 0.45, 0.65, 1), fg=(1, 1, 1, 1), font_size=sp(14))
+        self.btn_help_usage.bind(on_press=lambda x: self.open_help('usage'))
+        help_card.add_widget(self.btn_help_usage)
+        self.btn_help_new = RoundedButton(text='Что нового', bg=(0.20, 0.45, 0.65, 1), fg=(1, 1, 1, 1), font_size=sp(14))
+        self.btn_help_new.bind(on_press=lambda x: self.open_help('new'))
+        help_card.add_widget(self.btn_help_new)
         page.add_widget(help_card)
 
         scroll.add_widget(page)
@@ -1098,6 +1067,77 @@ class ShadowCalcApp(App):
             except Exception:
                 pass
         self._open_url(self.ROLLBACK_URL)
+
+    def open_help(self, key):
+        """Открыть отдельный экран справки (как это работает / пользование / что нового)."""
+        texts = {
+            'how': (
+                'ПРИНЦИП ЗАМЕРА\n\n'
+                'Замер основан на прямых углах на ровной поверхности.\n'
+                'Шест стоит вертикально — он образует прямой угол с землёй.\n'
+                'Солнечный луч касается вершины шеста и конца его тени, '
+                'поэтому шест, его тень и этот луч образуют прямоугольный '
+                'треугольник.\n'
+                'По отношению высоты шеста к длине тени вычисляется угол '
+                'Солнца над горизонтом, а по координатам точки, где Солнце '
+                'сейчас в зените, — положение зенита.\n\n'
+                'МЕТРОВЫЙ ШЕСТ\n'
+                'Удобно брать ровно 1 метр над поверхностью — тогда '
+                'отношение длины тени к 1 прямо показывает тангенс угла '
+                'Солнца, и считать проще.'
+            ),
+            'usage': (
+                'КАК ПОЛЬЗОВАТЬСЯ ПРОГРАММОЙ\n\n'
+                '1. Включите GPS (или выберите город вручную).\n'
+                '2. Дождитесь, когда программа определит координаты.\n'
+                '3. Поставьте метровый шест вертикально на ровную поверхность.\n'
+                '4. Замерьте длину его тени от Солнца (лучше всего около полудня).\n'
+                '5. Впишите длину тени в метрах в поле «Длина тени».\n'
+                '6. Нажмите жёлтую кнопку «РАСЧЁТ».\n'
+                '7. Получите расстояние до зенита и высоту Солнца.\n'
+                '8. Сохраните скрин результата.'
+            ),
+            'new': (
+                'ЧТО НОВОГО\n\n'
+                '0.1.21 — откат на 0.1.19, фикс справки, подсказка поля тени.\n'
+                '0.1.20 — блок справки: принцип, пользование, что нового.\n'
+                '0.1.19 — автоскачивание APK и установка обновления.\n'
+                '0.1.18 — кнопка отката, статус GPS.\n'
+                '0.1.17 — светлая тень, двуязычные названия регионов.\n'
+                '0.1.16 — длинная светлая тень у заголовка.\n'
+                '0.1.15 — голубая рамка по краю экрана.\n'
+                '0.1.14 — свой фон у блоков, цветной заголовок.\n'
+                '0.1.13 — подсказка «например 1.5» у высоты шеста.\n'
+                '0.1.12 — исправлен невидимый текст, журналы, иконка.\n'
+                '0.1.11 — новый тёмный интерфейс.'
+            ),
+        }
+        text = texts.get(key, '')
+        if not text:
+            return
+        overlay = FloatLayout(size_hint=(1, 1))
+        bg = BoxLayout(size_hint=(1, 1), orientation='vertical', padding=dp(16))
+        top = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(56), spacing=dp(10))
+        btn_back = RoundedButton(text='← Назад', bg=(0.25, 0.3, 0.4, 1), fg=(1, 1, 1, 1), font_size=sp(15))
+        btn_back.bind(on_press=lambda x: self.close_help(overlay))
+        top.add_widget(btn_back)
+        top.add_widget(SectionTitle(text='СПРАВКА'))
+        bg.add_widget(top)
+        scroll = ScrollView(size_hint=(1, 1), bar_width=dp(3), bar_color=(1, 1, 1, 0.15))
+        body_box = BoxLayout(orientation='vertical', spacing=dp(10), size_hint_y=None, padding=dp(6))
+        body_box.bind(minimum_height=body_box.setter('height'))
+        body_box.add_widget(WrapLabel(text=text, font_size=sp(15), color=TEXT))
+        scroll.add_widget(body_box)
+        bg.add_widget(scroll)
+        overlay.add_widget(bg)
+        self.root.add_widget(overlay)
+
+    def close_help(self, overlay):
+        """Закрыть экран справки."""
+        try:
+            self.root.remove_widget(overlay)
+        except Exception:
+            pass
 
     def calc(self):
         try:
