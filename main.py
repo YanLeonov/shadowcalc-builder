@@ -21,7 +21,7 @@ from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 from kivy.uix.floatlayout import FloatLayout
-from kivy.graphics import Color, Ellipse, RoundedRectangle, Line
+from kivy.graphics import Color, Ellipse, RoundedRectangle, Line, Rectangle
 from kivy.graphics.instructions import InstructionGroup
 from kivy.metrics import dp, sp
 from kivy.core.window import Window
@@ -600,7 +600,7 @@ class ShadowCalcApp(App):
         upd.add_widget(self.btn_update)
         self.lbl_update_status = WrapLabel(text='Обновление скачивается и устанавливается автоматически', font_size=sp(12), color=MUTED)
         upd.add_widget(self.lbl_update_status)
-        self.btn_rollback = RoundedButton(text='Откатить на 0.1.19', bg=(0.30, 0.22, 0.10, 1), fg=TEXT, font_size=sp(14))
+        self.btn_rollback = RoundedButton(text='Откатить на %s' % self._prev_version(), bg=(0.30, 0.22, 0.10, 1), fg=TEXT, font_size=sp(14))
         self.btn_rollback.bind(on_press=self.open_rollback)
         upd.add_widget(self.btn_rollback)
         upd.add_widget(LeftLabel(text='Версия: %s  ·  архив на GitHub' % self.app_version(), font_size=sp(12), color=MUTED, height=dp(18)))
@@ -835,6 +835,30 @@ class ShadowCalcApp(App):
             pass
         return '0.1.19'
 
+    def _prev_version(self):
+        """Версия на единицу меньше установленной (для отката)."""
+        try:
+            cur = self.app_version()
+            parts = cur.split('.')
+            if len(parts) == 3:
+                last = int(parts[2])
+                if last > 0:
+                    parts[2] = str(last - 1)
+                    return '.'.join(parts)
+        except Exception:
+            pass
+        return '0.1.19'
+
+    def _rollback_package(self):
+        ver = self._prev_version()
+        num = ''.join([p for p in ver.split('.') if p.isdigit()])
+        return 'org.test.shadowcalc%s' % num
+
+    def _rollback_url(self):
+        ver = self._prev_version()
+        num = ''.join([p for p in ver.split('.') if p.isdigit()])
+        return 'https://github.com/YanLeonov/shadowcalc-builder/releases/download/archive/shadowcalc%s-0.1.%s-arm64-v8a-debug.apk' % (num, num)
+
     def _open_url(self, url):
         try:
             if platform == 'android':
@@ -1053,20 +1077,20 @@ class ShadowCalcApp(App):
         threading.Thread(target=self._update_worker, daemon=True).start()
 
     def open_rollback(self, inst):
-        """Откат: открыть установленную 0.1.19 или скачать её APK."""
+        """Откат: открыть установленную прежнюю версию (на 1 меньше) или скачать её APK."""
         if platform == 'android':
             try:
                 from jnius import autoclass
                 PythonActivity = autoclass('org.kivy.android.PythonActivity')
                 Intent = autoclass('android.content.Intent')
                 intent = Intent()
-                intent.setClassName(self.ROLLBACK_PACKAGE, 'org.kivy.android.PythonActivity')
+                intent.setClassName(self._rollback_package(), 'org.kivy.android.PythonActivity')
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 PythonActivity.mActivity.startActivity(intent)
                 return
             except Exception:
                 pass
-        self._open_url(self.ROLLBACK_URL)
+        self._open_url(self._rollback_url())
 
     def open_help(self, key):
         """Открыть отдельный экран справки (как это работает / пользование / что нового)."""
