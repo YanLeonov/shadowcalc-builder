@@ -1080,7 +1080,7 @@ class ShadowCalcApp(App):
         threading.Thread(target=self._update_worker, daemon=True).start()
 
     def open_rollback(self, inst):
-        """Откат: открыть установленную прежнюю версию (на 1 меньше) или скачать её APK."""
+        """Откат: установить прежнюю версию (на 1 меньше) без браузера — скачать и открыть установщик."""
         if platform == 'android':
             try:
                 from jnius import autoclass
@@ -1093,7 +1093,32 @@ class ShadowCalcApp(App):
                 return
             except Exception:
                 pass
-        self._open_url(self._rollback_url())
+        if self._update_busy:
+            return
+        self._update_busy = True
+        self._set_update_button('Откат: скачиваю...', True)
+        self._update_status('Скачиваю прежнюю версию %s...' % self._prev_version())
+        threading.Thread(target=self._rollback_worker, daemon=True).start()
+
+    def _rollback_worker(self):
+        try:
+            version = self._prev_version()
+            url = self._rollback_url()
+            download_id = self._enqueue_apk(url, version)
+            uri = self._wait_download(download_id)
+            if uri is None:
+                self._update_status('Не удалось скачать прежнюю версию')
+                self._set_update_button('Проверить обновление', False)
+                return
+            self._pending_apk_uri = uri
+            self._pending_apk_version = version
+            self._launch_installer()
+        except Exception:
+            logging.exception('rollback failed')
+            self._update_status('Не удалось выполнить откат')
+            self._set_update_button('Проверить обновление', False)
+        finally:
+            self._update_busy = False
 
     def open_feedback(self, inst):
         """Открыть отдельный экран «Ваши предложения» с полем ввода."""
@@ -1151,6 +1176,29 @@ class ShadowCalcApp(App):
         except Exception:
             self.lbl_fb_status.text = 'Не удалось открыть почтовый клиент'
 
+    def _load_whatsnew(self, body_label):
+        """Автоматически заполнить «Что нового» из списка релизов GitHub."""
+        def worker():
+            lines = []
+            try:
+                req = urllib.request.Request(
+                    'https://api.github.com/repos/YanLeonov/shadowcalc-builder/releases?per_page=20',
+                    headers={'User-Agent': 'ShadowCalc'})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    data = json.loads(resp.read().decode('utf-8'))
+                for rel in data:
+                    tag = rel.get('tag_name') or ''
+                    name = rel.get('name') or tag
+                    if tag == 'archive':
+                        continue
+                    lines.append('• ' + name)
+            except Exception:
+                lines = ['Не удалось загрузить список изменений.\nПроверьте интернет.']
+            text = 'ЧТО НОВОГО\n\n' + '\n'.join(lines)
+            Clock.schedule_once(lambda dt: setattr(body_label, 'text', text), 0)
+
+        threading.Thread(target=worker, daemon=True).start()
+
     def open_help(self, key):
         """Открыть отдельный экран справки (как это работает / пользование / что нового)."""
         texts = {
@@ -1182,27 +1230,15 @@ class ShadowCalcApp(App):
             ),
             'new': (
                 'ЧТО НОВОГО\n\n'
-                '0.1.26 — полный список изменений, надёжная проверка обновления.\n'
-                '0.1.25 — версия в названии, пояснение про удаление, Ваши предложения.\n'
-                '0.1.24 — фикс вылета справки, динамический откат на минус 1.\n'
-                '0.1.23 — непрозрачная справка, компактная подсказка тени.\n'
-                '0.1.22 — справка отдельными экранами.\n'
-                '0.1.21 — откат на 0.1.19, фикс справки.\n'
-                '0.1.20 — блок справки: принцип, пользование.\n'
-                '0.1.19 — автоскачивание APK и установка обновления.\n'
-                '0.1.18 — кнопка отката, статус GPS.\n'
-                '0.1.17 — светлая тень, двуязычные названия регионов.\n'
-                '0.1.16 — длинная светлая тень у заголовка.\n'
-                '0.1.15 — голубая рамка по краю экрана.\n'
-                '0.1.14 — свой фон у блоков, цветной заголовок.\n'
-                '0.1.13 — подсказка «например 1.5» у высоты шеста.\n'
-                '0.1.12 — исправлен невидимый текст, журналы, иконка.\n'
-                '0.1.11 — новый тёмный интерфейс.'
+                'Загружаю список изменений...'
             ),
         }
         text = texts.get(key, '')
         if not text:
             return
+        body_label = WrapLabel(text=text, font_size=sp(15), color=TEXT)
+        if key == 'new':
+            self._load_whatsnew(body_label)
         overlay = FloatLayout(size_hint=(1, 1))
         bg = BoxLayout(size_hint=(1, 1), orientation='vertical', padding=dp(16))
 
@@ -1223,7 +1259,7 @@ class ShadowCalcApp(App):
         scroll = ScrollView(size_hint=(1, 1), bar_width=dp(3), bar_color=(1, 1, 1, 0.15))
         body_box = BoxLayout(orientation='vertical', spacing=dp(10), size_hint_y=None, padding=dp(6))
         body_box.bind(minimum_height=body_box.setter('height'))
-        body_box.add_widget(WrapLabel(text=text, font_size=sp(15), color=TEXT))
+        body_box.add_widget(body_label)
         scroll.add_widget(body_box)
         bg.add_widget(scroll)
         overlay.add_widget(bg)
