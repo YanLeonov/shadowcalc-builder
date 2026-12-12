@@ -333,7 +333,23 @@ class ExpandableSection(BoxLayout):
         else:
             self._clip.height = 0
             self._clip.opacity = 0
-        self._sync_height()
+        Clock.schedule_once(self._sync_height, -0.01)
+        Clock.schedule_once(self._notify_parent_height, -0.01)
+
+    def _sync_height(self, *args):
+        self.height = self.minimum_height
+        self.size_hint_y = None
+
+    def _notify_parent_height(self, *args):
+        p = self.parent
+        while p is not None:
+            if hasattr(p, '_sync_self_height'):
+                p._sync_self_height()
+            try:
+                p.height = p.minimum_height
+            except Exception:
+                pass
+            p = p.parent
 
     def _sync_height(self, *args):
         self.height = self.minimum_height
@@ -572,7 +588,7 @@ class ShadowCalcApp(App):
         data.add_widget(self.h_input)
 
         data.add_widget(LeftLabel(text='Длина тени, м', font_size=sp(13), color=MUTED, height=dp(18)))
-        self.l_input = RoundedInput(hint_text='например 1.23', font_size=sp(22), input_filter='float')
+        self.l_input = RoundedInput(hint_text='введи длину измеренной тени', font_size=sp(22), input_filter='float')
         data.add_widget(self.l_input)
         page.add_widget(data)
 
@@ -583,7 +599,7 @@ class ShadowCalcApp(App):
         upd.add_widget(self.btn_update)
         self.lbl_update_status = WrapLabel(text='Обновление скачивается и устанавливается автоматически', font_size=sp(12), color=MUTED)
         upd.add_widget(self.lbl_update_status)
-        self.btn_rollback = RoundedButton(text='Откатить на 0.1.17', bg=(0.30, 0.22, 0.10, 1), fg=TEXT, font_size=sp(14))
+        self.btn_rollback = RoundedButton(text='Откатить на 0.1.19', bg=(0.30, 0.22, 0.10, 1), fg=TEXT, font_size=sp(14))
         self.btn_rollback.bind(on_press=self.open_rollback)
         upd.add_widget(self.btn_rollback)
         upd.add_widget(LeftLabel(text='Версия: %s  ·  архив на GitHub' % self.app_version(), font_size=sp(12), color=MUTED, height=dp(18)))
@@ -833,8 +849,8 @@ class ShadowCalcApp(App):
         self.update_zenith()
         self.calc()
 
-    ROLLBACK_PACKAGE = 'org.test.shadowcalc17'
-    ROLLBACK_URL = 'https://github.com/YanLeonov/shadowcalc-builder/releases/download/archive/shadowcalc17-0.1.17-arm64-v8a-debug.apk'
+    ROLLBACK_PACKAGE = 'org.test.shadowcalc19'
+    ROLLBACK_URL = 'https://github.com/YanLeonov/shadowcalc-builder/releases/download/archive/shadowcalc19-0.1.19-arm64-v8a-debug.apk'
     UPDATE_API = 'https://api.github.com/repos/YanLeonov/shadowcalc-builder/releases/latest'
     UPDATE_PAGE = 'https://github.com/YanLeonov/shadowcalc-builder/releases/latest'
 
@@ -1068,7 +1084,7 @@ class ShadowCalcApp(App):
         threading.Thread(target=self._update_worker, daemon=True).start()
 
     def open_rollback(self, inst):
-        """Откат: открыть установленную 0.1.17 или скачать её APK."""
+        """Откат: открыть установленную 0.1.19 или скачать её APK."""
         if platform == 'android':
             try:
                 from jnius import autoclass
