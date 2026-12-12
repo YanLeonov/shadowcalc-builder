@@ -589,7 +589,7 @@ class ShadowCalcApp(App):
         data.add_widget(self.h_input)
 
         data.add_widget(LeftLabel(text='Длина тени, м', font_size=sp(13), color=MUTED, height=dp(18)))
-        self.l_input = RoundedInput(hint_text='введи длину измеренной тени', font_size=sp(18), input_filter='float')
+        self.l_input = RoundedInput(hint_text='длина тени, м', font_size=sp(14), input_filter='float')
         data.add_widget(self.l_input)
         page.add_widget(data)
 
@@ -1117,6 +1117,15 @@ class ShadowCalcApp(App):
             return
         overlay = FloatLayout(size_hint=(1, 1))
         bg = BoxLayout(size_hint=(1, 1), orientation='vertical', padding=dp(16))
+
+        def _paint_bg(widget, *args):
+            widget.canvas.before.clear()
+            with widget.canvas.before:
+                Color(*BG)
+                Rectangle(pos=widget.pos, size=widget.size)
+
+        bg.bind(pos=_paint_bg, size=_paint_bg)
+        _paint_bg(bg)
         top = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(56), spacing=dp(10))
         btn_back = RoundedButton(text='← Назад', bg=(0.25, 0.3, 0.4, 1), fg=(1, 1, 1, 1), font_size=sp(15))
         btn_back.bind(on_press=lambda x: self.close_help(overlay))
