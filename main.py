@@ -309,6 +309,36 @@ class Card(BoxLayout):
             RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(16)])
 
 
+class ExpandableSection(BoxLayout):
+    """Сворачиваемый раздел справки: заголовок-кнопка + скрываемое тело."""
+    def __init__(self, title, body, **kwargs):
+        super().__init__(orientation='vertical', spacing=dp(6), size_hint_y=None, **kwargs)
+        self._open = False
+        self._title = title
+        self.header = RoundedButton(text='%s  (показать)' % title, bg=CARD2, fg=TEXT, font_size=sp(15))
+        self.header.bind(on_press=self._toggle)
+        self.add_widget(self.header)
+        self._clip = BoxLayout(orientation='vertical', size_hint_y=None, height=0, opacity=0)
+        self.body = WrapLabel(text=body, font_size=sp(14), color=TEXT)
+        self._clip.add_widget(self.body)
+        self.add_widget(self._clip)
+        self._sync_height()
+
+    def _toggle(self, *args):
+        self._open = not self._open
+        self.header.text = '%s  (%s)' % (self._title, 'скрыть' if self._open else 'показать')
+        if self._open:
+            self._clip.height = self.body.height
+            self._clip.opacity = 1
+        else:
+            self._clip.height = 0
+            self._clip.opacity = 0
+        self._sync_height()
+
+    def _sync_height(self, *args):
+        self.height = self.minimum_height
+
+
 class RoundedButton(Button):
     def __init__(self, bg=CARD2, fg=TEXT, radius=None, **kwargs):
         self._bg = bg
@@ -558,6 +588,51 @@ class ShadowCalcApp(App):
         upd.add_widget(self.btn_rollback)
         upd.add_widget(LeftLabel(text='Версия: %s  ·  архив на GitHub' % self.app_version(), font_size=sp(12), color=MUTED, height=dp(18)))
         page.add_widget(upd)
+
+        help_card = Card(bg=CARD2)
+        help_card.add_widget(SectionTitle(text='СПРАВКА'))
+        howto = (
+            'Принцип замера основан на прямых углах на ровной поверхности.\n'
+            'Шест стоит вертикально — он образует прямой угол с землёй. '
+            'Солнечный луч касается вершины шеста и конца его тени, поэтому '
+            'шест, его тень и этот луч образуют прямоугольный треугольник.\n'
+            'По отношению высоты шеста к длине тени вычисляется угол Солнца '
+            'над горизонтом, а по координатам точки, где Солнце сейчас в '
+            'зените, — положение зенита.\n'
+            'Метровый шест: удобно брать ровно 1 метр над поверхностью — '
+            'тогда отношение длины тени к 1 прямо показывает тангенс угла '
+            'Солнца, и считать проще.'
+        )
+        self.expand_how = ExpandableSection('Как это работает', howto)
+        help_card.add_widget(self.expand_how)
+
+        usage = (
+            '1. Включите GPS на телефоне (или выберите город вручную).\n'
+            '2. Дождитесь, когда программа определит ваши координаты.\n'
+            '3. Поставьте метровый шест вертикально на ровную поверхность.\n'
+            '4. Замерьте длину его тени от Солнца (лучше всего около полудня).\n'
+            '5. Впишите длину тени в метрах в поле «Длина тени».\n'
+            '6. Нажмите жёлтую кнопку «РАСЧЁТ».\n'
+            '7. Получите расстояние до зенита и высоту Солнца. Сохраните скрин.'
+        )
+        self.expand_usage = ExpandableSection('Как пользоваться программой', usage)
+        help_card.add_widget(self.expand_usage)
+
+        whatsnew = (
+            '0.1.19 — автоскачивание APK и установка обновления, корневые сертификаты.\n'
+            '0.1.18 — кнопка отката на 0.1.17, статус GPS на кнопке.\n'
+            '0.1.17 — светлая тень у слова Shadow, двуязычные названия городов и регионов.\n'
+            '0.1.16 — длинная светлая тень у заголовка.\n'
+            '0.1.15 — тонкая голубая рамка по краю экрана.\n'
+            '0.1.14 — свой фон у блоков, цветной заголовок.\n'
+            '0.1.13 — подсказка «например 1.5» у высоты шеста.\n'
+            '0.1.12 — исправлен невидимый текст в полях, журналы,\n'
+            '         новая иконка.\n'
+            '0.1.11 — новый тёмный интерфейс под Samsung M-12.'
+        )
+        self.expand_new = ExpandableSection('Что нового', whatsnew)
+        help_card.add_widget(self.expand_new)
+        page.add_widget(help_card)
 
         scroll.add_widget(page)
 
