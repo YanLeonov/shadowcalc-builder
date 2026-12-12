@@ -1,4 +1,4 @@
-﻿[app]
+[app]
 title = ShadowCalc
 package.name = shadowcalc20
 package.domain = org.test
