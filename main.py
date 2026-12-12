@@ -1100,12 +1100,56 @@ class ShadowCalcApp(App):
         self._update_status('Скачиваю прежнюю версию %s...' % self._prev_version())
         threading.Thread(target=self._rollback_worker, daemon=True).start()
 
+    def _download_apk_http(self, url, filename):
+        """Прямая загрузка APK через urllib (надёжнее DownloadManager).
+
+        Возвращает путь к файлу на Android (content:// или file://) или None."""
+        try:
+            if platform == 'android':
+                from jnius import autoclass
+                activity = autoclass('org.kivy.android.PythonActivity').mActivity
+                Environment = autoclass('android.os.Environment')
+                File = autoclass('java.io.File')
+                Uri = autoclass('android.net.Uri')
+                dest_dir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                if dest_dir is None:
+                    dest_dir = File(activity.getFilesDir(), 'downloads')
+                    dest_dir.mkdirs()
+                out = File(dest_dir, filename)
+                req = urllib.request.Request(url, headers={'User-Agent': 'ShadowCalc'})
+                with urllib.request.urlopen(req, timeout=120) as resp:
+                    with open(out.getAbsolutePath(), 'wb') as f:
+                        total = 0
+                        while True:
+                            chunk = resp.read(65536)
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                            total += len(chunk)
+                            self._update_status('Скачиваю... %d КБ' % (total // 1024))
+                if out.exists() and out.length() > 1000000:
+                    return Uri.fromFile(out).toString()
+            else:
+                import tempfile, os as _os
+                local = _os.path.join(tempfile.gettempdir(), filename)
+                req = urllib.request.Request(url, headers={'User-Agent': 'ShadowCalc'})
+                with urllib.request.urlopen(req, timeout=120) as resp:
+                    with open(local, 'wb') as f:
+                        while True:
+                            chunk = resp.read(65536)
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                return local
+        except Exception:
+            logging.exception('http download failed')
+        return None
+
     def _rollback_worker(self):
         try:
             version = self._prev_version()
             url = self._rollback_url()
-            download_id = self._enqueue_apk(url, version)
-            uri = self._wait_download(download_id)
+            uri = self._download_apk_http(url, 'shadowcalc-%s.apk' % version)
             if uri is None:
                 self._update_status('Не удалось скачать прежнюю версию')
                 self._set_update_button('Проверить обновление', False)
