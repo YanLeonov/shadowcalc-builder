@@ -600,10 +600,7 @@ class ShadowCalcApp(App):
         upd.add_widget(self.btn_update)
         self.lbl_update_status = WrapLabel(text='Обновление скачивается и устанавливается автоматически', font_size=sp(12), color=MUTED)
         upd.add_widget(self.lbl_update_status)
-        self.btn_rollback = RoundedButton(text='Откатить на %s' % self._prev_version(), bg=(0.30, 0.22, 0.10, 1), fg=TEXT, font_size=sp(14))
-        self.btn_rollback.bind(on_press=self.open_rollback)
-        upd.add_widget(self.btn_rollback)
-        upd.add_widget(LeftLabel(text='Версия: %s  ·  архив на GitHub' % self.app_version(), font_size=sp(12), color=MUTED, height=dp(18)))
+        upd.add_widget(LeftLabel(text='Версия: %s  ·  старые версии и архив на GitHub' % self.app_version(), font_size=sp(12), color=MUTED, height=dp(18)))
         page.add_widget(upd)
 
         help_card = Card(bg=CARD2)
@@ -838,30 +835,6 @@ class ShadowCalcApp(App):
             pass
         return '0.1.19'
 
-    def _prev_version(self):
-        """Версия на единицу меньше установленной (для отката)."""
-        try:
-            cur = self.app_version()
-            parts = cur.split('.')
-            if len(parts) == 3:
-                last = int(parts[2])
-                if last > 0:
-                    parts[2] = str(last - 1)
-                    return '.'.join(parts)
-        except Exception:
-            pass
-        return '0.1.19'
-
-    def _rollback_package(self):
-        ver = self._prev_version()
-        num = ''.join([p for p in ver.split('.') if p.isdigit()])
-        return 'org.test.shadowcalc%s' % num
-
-    def _rollback_url(self):
-        ver = self._prev_version()
-        num = ''.join([p for p in ver.split('.') if p.isdigit()])
-        return 'https://github.com/YanLeonov/shadowcalc-builder/releases/download/archive/shadowcalc%s-0.1.%s-arm64-v8a-debug.apk' % (num, num)
-
     def _open_url(self, url):
         try:
             if platform == 'android':
@@ -1078,91 +1051,6 @@ class ShadowCalcApp(App):
         self._set_update_button('Проверка...', True)
         self._update_status('Проверяю новую версию...')
         threading.Thread(target=self._update_worker, daemon=True).start()
-
-    def open_rollback(self, inst):
-        """Откат: установить прежнюю версию (на 1 меньше) без браузера — скачать и открыть установщик."""
-        if platform == 'android':
-            try:
-                from jnius import autoclass
-                PythonActivity = autoclass('org.kivy.android.PythonActivity')
-                Intent = autoclass('android.content.Intent')
-                intent = Intent()
-                intent.setClassName(self._rollback_package(), 'org.kivy.android.PythonActivity')
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                PythonActivity.mActivity.startActivity(intent)
-                return
-            except Exception:
-                pass
-        if self._update_busy:
-            return
-        self._update_busy = True
-        self._set_update_button('Откат: скачиваю...', True)
-        self._update_status('Скачиваю прежнюю версию %s...' % self._prev_version())
-        threading.Thread(target=self._rollback_worker, daemon=True).start()
-
-    def _download_apk_http(self, url, filename):
-        """Прямая загрузка APK через urllib (надёжнее DownloadManager).
-
-        Возвращает путь к файлу на Android (content:// или file://) или None."""
-        try:
-            if platform == 'android':
-                from jnius import autoclass
-                activity = autoclass('org.kivy.android.PythonActivity').mActivity
-                Environment = autoclass('android.os.Environment')
-                File = autoclass('java.io.File')
-                Uri = autoclass('android.net.Uri')
-                dest_dir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                if dest_dir is None:
-                    dest_dir = File(activity.getFilesDir(), 'downloads')
-                    dest_dir.mkdirs()
-                out = File(dest_dir, filename)
-                req = urllib.request.Request(url, headers={'User-Agent': 'ShadowCalc'})
-                with urllib.request.urlopen(req, timeout=120) as resp:
-                    with open(out.getAbsolutePath(), 'wb') as f:
-                        total = 0
-                        while True:
-                            chunk = resp.read(65536)
-                            if not chunk:
-                                break
-                            f.write(chunk)
-                            total += len(chunk)
-                            self._update_status('Скачиваю... %d КБ' % (total // 1024))
-                if out.exists() and out.length() > 1000000:
-                    return Uri.fromFile(out).toString()
-            else:
-                import tempfile, os as _os
-                local = _os.path.join(tempfile.gettempdir(), filename)
-                req = urllib.request.Request(url, headers={'User-Agent': 'ShadowCalc'})
-                with urllib.request.urlopen(req, timeout=120) as resp:
-                    with open(local, 'wb') as f:
-                        while True:
-                            chunk = resp.read(65536)
-                            if not chunk:
-                                break
-                            f.write(chunk)
-                return local
-        except Exception:
-            logging.exception('http download failed')
-        return None
-
-    def _rollback_worker(self):
-        try:
-            version = self._prev_version()
-            url = self._rollback_url()
-            uri = self._download_apk_http(url, 'shadowcalc-%s.apk' % version)
-            if uri is None:
-                self._update_status('Не удалось скачать прежнюю версию')
-                self._set_update_button('Проверить обновление', False)
-                return
-            self._pending_apk_uri = uri
-            self._pending_apk_version = version
-            self._launch_installer()
-        except Exception:
-            logging.exception('rollback failed')
-            self._update_status('Не удалось выполнить откат')
-            self._set_update_button('Проверить обновление', False)
-        finally:
-            self._update_busy = False
 
     def open_feedback(self, inst):
         """Открыть отдельный экран «Ваши предложения» с полем ввода."""
