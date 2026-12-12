@@ -1,10 +1,10 @@
 [app]
-title = ShadowCalc
-package.name = shadowcalc24
+title = ShadowCalc 0.1.25
+package.name = shadowcalc25
 package.domain = org.test
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,json,pem
-version = 0.1.24
+version = 0.1.25
 icon.filename = %(source.dir)s/icon.png
 requirements = python3,kivy,pyjnius
 orientation = portrait

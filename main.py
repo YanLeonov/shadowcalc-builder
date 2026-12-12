@@ -617,6 +617,9 @@ class ShadowCalcApp(App):
         self.btn_help_new = RoundedButton(text='Что нового', bg=(0.20, 0.45, 0.65, 1), fg=(1, 1, 1, 1), font_size=sp(14))
         self.btn_help_new.bind(on_press=lambda x: self.open_help('new'))
         help_card.add_widget(self.btn_help_new)
+        self.btn_feedback = RoundedButton(text='Ваши предложения', bg=(0.45, 0.35, 0.15, 1), fg=(1, 1, 1, 1), font_size=sp(14))
+        self.btn_feedback.bind(on_press=self.open_feedback)
+        help_card.add_widget(self.btn_feedback)
         page.add_widget(help_card)
 
         scroll.add_widget(page)
@@ -1091,6 +1094,62 @@ class ShadowCalcApp(App):
             except Exception:
                 pass
         self._open_url(self._rollback_url())
+
+    def open_feedback(self, inst):
+        """Открыть отдельный экран «Ваши предложения» с полем ввода."""
+        overlay = FloatLayout(size_hint=(1, 1))
+        bg = BoxLayout(size_hint=(1, 1), orientation='vertical', padding=dp(16))
+
+        def _paint_bg(widget, *args):
+            widget.canvas.before.clear()
+            with widget.canvas.before:
+                Color(*BG)
+                Rectangle(pos=widget.pos, size=widget.size)
+
+        bg.bind(pos=_paint_bg, size=_paint_bg)
+        _paint_bg(bg)
+        top = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(56), spacing=dp(10))
+        btn_back = RoundedButton(text='← Назад', bg=(0.25, 0.3, 0.4, 1), fg=(1, 1, 1, 1), font_size=sp(15))
+        btn_back.bind(on_press=lambda x: self.close_help(overlay))
+        top.add_widget(btn_back)
+        top.add_widget(SectionTitle(text='ВАШИ ПРЕДЛОЖЕНИЯ'))
+        bg.add_widget(top)
+        self.fb_input = RoundedInput(hint_text='Напишите вопрос или предложение', font_size=sp(16), multiline=True)
+        self.fb_input.size_hint_y = 0.6
+        bg.add_widget(self.fb_input)
+        btn_send = RoundedButton(text='Отправить на почту', bg=(0.10, 0.55, 0.30, 1), fg=(1, 1, 1, 1), font_size=sp(16))
+        btn_send.bind(on_press=self.send_feedback)
+        bg.add_widget(btn_send)
+        self.lbl_fb_status = WrapLabel(text='Сообщение уйдёт на почту разработчика', font_size=sp(13), color=MUTED)
+        bg.add_widget(self.lbl_fb_status)
+        overlay.add_widget(bg)
+        self.root.add_widget(overlay)
+        self._feedback_overlay = overlay
+
+    def send_feedback(self, inst):
+        """Отправить предложение на почту через mailto-Intent."""
+        text = (self.fb_input.text or '').strip()
+        if not text:
+            self.lbl_fb_status.text = 'Сначала напишите сообщение'
+            return
+        try:
+            from urllib.parse import quote
+            subject = quote('Предложение ShadowCalc %s' % self.app_version())
+            body = quote(text + '\n\n(версия приложения: %s)' % self.app_version())
+            url = 'mailto:pikasso88@gmail.com?subject=%s&body=%s' % (subject, body)
+            if platform == 'android':
+                from jnius import autoclass
+                Intent = autoclass('android.content.Intent')
+                Uri = autoclass('android.net.Uri')
+                intent = Intent(Intent.ACTION_SENDTO, Uri.parse(url))
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                mActivity = autoclass('org.kivy.android.PythonActivity').mActivity
+                mActivity.startActivity(intent)
+            else:
+                webbrowser.open(url)
+            self.lbl_fb_status.text = 'Открыт почтовый клиент — нажмите «Отправить»'
+        except Exception:
+            self.lbl_fb_status.text = 'Не удалось открыть почтовый клиент'
 
     def open_help(self, key):
         """Открыть отдельный экран справки (как это работает / пользование / что нового)."""
