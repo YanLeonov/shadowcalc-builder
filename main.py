@@ -468,6 +468,24 @@ class RoundYellowButton(Button):
             Line(circle=(cx + s / 2, cy + s / 2, s / 2 - dp(2)), width=dp(1.5))
         self.text_size = (self.width - dp(18), self.height)
 
+EQ_KM = 10008.0  # радиус от северного полюса до экватора, км (плоская модель)
+PI = math.pi
+
+def flat_radius_km(lat):
+    """Радиус кольца от северного полюса (центра) до широты lat, км."""
+    # lat = 90 -> 0 (полюс), lat = 0 -> 10008 (экватор), lat = -90 -> 20016 (южный край)
+    return EQ_KM * (90.0 - lat) / 90.0
+
+def flat_distance_km(lat1, lon1, lat2, lon2):
+    """Расстояние между двумя точками на плоской модели:
+    полюс = центр, юг = внешний край, параллели расширяются к югу."""
+    r1 = flat_radius_km(lat1)
+    r2 = flat_radius_km(lat2)
+    dlon = math.radians(lon1 - lon2)
+    # плоское расстояние между точками в полярных координатах
+    return math.sqrt(r1*r1 + r2*r2 - 2*r1*r2*math.cos(dlon))
+
+
 class ShadowCalcApp(App):
     def _setup_logging(self):
         try:
@@ -708,11 +726,8 @@ class ShadowCalcApp(App):
         best, best_d = None, None
         if not self.cities:
             return None
-        coslat = math.cos(math.radians(lat))
         for c in self.cities:
-            dlat = c[3] - lat
-            dlon = (c[4] - lon) * coslat
-            d = dlat * dlat + dlon * dlon
+            d = flat_distance_km(lat, lon, c[3], c[4])
             if best_d is None or d < best_d:
                 best_d, best = d, c
         return best
@@ -1207,7 +1222,7 @@ class ShadowCalcApp(App):
     def calc(self):
         try:
             if not hasattr(self,'zen_lat'): self.update_zenith()
-            D = 111.32*((self.my_lat-self.zen_lat)**2 + (self.my_lon-self.zen_lon)**2)**0.5
+            D = flat_distance_km(self.my_lat, self.my_lon, self.zen_lat, self.zen_lon)
             h = float(self.h_input.text or 0)
             L = float(self.l_input.text or 0)
             if h<=0 or L<=0:
